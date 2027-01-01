@@ -86,6 +86,9 @@ button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
 .b-up{background:var(--green)}.b-dn{background:var(--red)}.b-0{background:var(--fill)}
 .up{color:var(--green)}.dn{color:var(--red)}
 .warnline{color:var(--orange)}
+.new{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--blue);padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:2px;letter-spacing:.2px}
+.dropped .av{filter:grayscale(1);opacity:.55}.dropped .sym{color:var(--label2);text-decoration:line-through;text-decoration-color:rgba(255,69,58,.7)}
+.droptxt{color:var(--red)}
 
 /* Summary card */
 .hero{border-radius:30px;padding:18px 18px 16px;display:grid;gap:12px}
@@ -236,6 +239,8 @@ button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
     </div>
 
     <div class="section"><div class="list glass" id="coinList"></div><div class="ftr" id="listFtr"></div></div>
+    <div class="section" id="dropSec" style="display:none"><div class="hdr">Dropped off · last 10 min</div><div class="list glass" id="dropList"></div>
+      <div class="ftr">Coins that were passing on an earlier refresh but don't now, and why.</div></div>
 
     <div class="section note glass"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></svg>
       <div>A game, not financial advice. These strategies come from online guides and none of them has been shown to make money. Most memecoins go to zero. Log hits and check them later to see for yourself.</div></div>
@@ -454,14 +459,51 @@ function shape(x){
 }
 
 // ---------- Rendering ----------
-function coinRow(p, fail){
-  return `<button class="cell" data-act="coin" data-pair="${esc(p.pair)}">${avatar(p)}
-    <span class="grow"><div class="sym">${esc(p.sym)}</div><div class="sub">${fail?`<span class="warnline">Missed: ${esc(fail)}</span>`:`${money(p.mcap)} mcap · ${money(p.liq)} liq · ${age(p.ageH)}`}</div></span>
+const ago = t => { const m = Math.round((Date.now()-t)/60000); return m<1 ? 'just now' : m+'m ago'; };
+function coinRow(p, fail, drop){
+  const isNew = !fail && !drop && newAt[p.pair] && Date.now()-newAt[p.pair] < KEEP;
+  const sub = drop ? `<span class="droptxt">${esc(drop.why)} · ${ago(drop.at)}</span>`
+    : fail ? `<span class="warnline">Missed: ${esc(fail)}</span>`
+    : `${money(p.mcap)} mcap · ${money(p.liq)} liq · ${age(p.ageH)}`;
+  return `<button class="cell${drop?' dropped':''}" data-act="coin" data-pair="${esc(p.pair)}">${avatar(p)}
+    <span class="grow"><div class="sym">${esc(p.sym)}${isNew?'<span class="new">NEW</span>':''}</div><div class="sub">${sub}</div></span>
     <span class="px"><div class="p">${price(p.price)}</div>${badge(p.chg1h)}</span></button>`;
 }
 const sorters = {vol24:(a,b)=>b.vol24-a.vol24, chg1h:(a,b)=>b.chg1h-a.chg1h, liq:(a,b)=>b.liq-a.liq, new:(a,b)=>(a.ageH??1e9)-(b.ageH??1e9)};
 
+// ---------- What changed since the last refresh ----------
+let base = null;            // passing coins at the last refresh, for this exact rule set
+const newAt = {};           // pair -> when it started passing
+let dropped = [];           // [{p, at, why}]
+const KEEP = 10*60000;      // markers last 10 minutes
+const ruleKey = () => presetId + JSON.stringify(thresholds());
+function snapshotBase(){
+  const t = thresholds(), pass = pairs.filter(p=>!fails(p,t).length);
+  base = {key:ruleKey(), set:new Set(pass.map(p=>p.pair)), snap:Object.fromEntries(pass.map(p=>[p.pair,p]))};
+}
+// Called after each data refresh. Returns {added, gone} counts.
+function diffPass(){
+  const t = thresholds(), now = Date.now();
+  const passNow = new Set(pairs.filter(p=>!fails(p,t).length).map(p=>p.pair));
+  let added = 0, gone = 0;
+  if (base && base.key===ruleKey()){
+    for (const id of passNow) if (!base.set.has(id)){ newAt[id] = now; added++; }
+    for (const id of base.set) if (!passNow.has(id)){
+      const cur = byPair[id], f = cur ? fails(cur,t)[0] : null;
+      dropped = dropped.filter(d=>d.p.pair!==id);
+      dropped.push({p:cur||base.snap[id], at:now, why: f ? `Now fails ${f.label}` : 'No longer listed by DEX Screener'});
+      gone++;
+    }
+  }
+  dropped = dropped.filter(d=>!passNow.has(d.p.pair) && now-d.at<KEEP);
+  for (const id in newAt) if (!passNow.has(id) || now-newAt[id]>KEEP) delete newAt[id];
+  snapshotBase();
+  return {added, gone};
+}
+function clearMarkers(){ dropped = []; for (const id in newAt) delete newAt[id]; snapshotBase(); }
+
 function renderHits(){
+  if (base && base.key!==ruleKey()) clearMarkers(); // rules changed: old markers would be misleading
   const s = strat(), t = thresholds();
   const scored = pairs.map(p=>({p, f:fails(p,t)}));
   const pass = scored.filter(x=>!x.f.length), near = scored.filter(x=>x.f.length===1);
@@ -478,6 +520,9 @@ function renderHits(){
     : `<div class="empty"><svg viewBox="0 0 24 24" fill="currentColor">${I.shield}</svg><b>${q?'No matches':'Nothing passes right now'}</b>${q?'Try another name.':seg==='pass'?'That\'s normal for strict rules. Check the Almost tab or try again in a few minutes.':'No coins missed by just one rule.'}</div>`;
   $('listFtr').textContent = seg==='near' ? 'Coins that failed exactly one rule, and which one.' : shown.length ? 'Tap a coin for full stats and which rules it passed.' : '';
   $('rulesHdr').innerHTML = `Rules · <span style="color:var(--label)">${pass.length} passing</span>`;
+  const drops = seg==='pass' ? dropped.filter(d=>Date.now()-d.at < KEEP).filter(d=>!q || d.p.sym.toLowerCase().includes(q)).slice().reverse() : [];
+  $('dropSec').style.display = drops.length ? '' : 'none';
+  $('dropList').innerHTML = drops.map(d=>coinRow(d.p, null, d)).join('');
 }
 
 function renderStrats(){
@@ -634,13 +679,14 @@ async function getJSON(path){
   if (!r.ok) throw new Error(r.status===429 ? 'Too many requests. Wait a minute.' : `DEX Screener error ${r.status}`);
   return r.json();
 }
-let loading = false;
+let loading = false, lastLoad = 0;
 async function load(){
   if (loading) return; loading = true;
   $('refresh').classList.add('spin'); $('status').textContent = 'Refreshing…';
   try {
     const lists = await Promise.allSettled(['/token-profiles/latest/v1','/token-boosts/latest/v1','/token-boosts/top/v1'].map(getJSON));
-    const addrs = [...new Set(lists.flatMap(l=>l.status==='fulfilled'&&Array.isArray(l.value)?l.value:[]).filter(x=>x.chainId===CHAIN&&safeAddr(x.tokenAddress)).map(x=>x.tokenAddress))];
+    const tracked = base ? Object.values(base.snap).map(p=>p.token) : []; // keep checking coins that were passing
+    const addrs = [...new Set([...tracked, ...lists.flatMap(l=>l.status==='fulfilled'&&Array.isArray(l.value)?l.value:[]).filter(x=>x.chainId===CHAIN&&safeAddr(x.tokenAddress)).map(x=>x.tokenAddress)].filter(safeAddr))];
     if (!addrs.length) throw new Error('No Solana tokens came back');
     const chunks = []; for (let i=0;i<addrs.length;i+=30) chunks.push(addrs.slice(i,i+30));
     const res = await Promise.allSettled(chunks.map(c=>getJSON(`/tokens/v1/${CHAIN}/${c.join(',')}`)));
@@ -652,6 +698,9 @@ async function load(){
     pairs = Object.values(best); byPair = Object.fromEntries(pairs.map(p=>[p.pair,p]));
     $('status').textContent = `Live · updated ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`;
     $('liveDot').style.background = 'var(--green)';
+    lastLoad = Date.now();
+    const d = diffPass();
+    if (d.added || d.gone) toast([d.added && `${d.added} new`, d.gone && `${d.gone} dropped off`].filter(Boolean).join(' · '));
   } catch(e){
     $('status').textContent = e.message; $('liveDot').style.background = 'var(--red)';
   }
@@ -711,6 +760,10 @@ $('checkLog').dataset.html = $('checkLog').innerHTML;
 $('checkLog').addEventListener('click', checkLog);
 $('clearLog').addEventListener('click', ()=>{ if (!log.length) return toast('Log is already empty'); $('action').classList.add('on'); $('dim').classList.add('on'); });
 $('confirmClear').addEventListener('click', ()=>{ log = []; store.set('log',log); renderLog(); closeAll(); toast('Log cleared'); });
+const maybeRefresh = () => { if (document.visibilityState==='visible' && Date.now()-lastLoad > 30000) load(); };
+document.addEventListener('visibilitychange', maybeRefresh);
+addEventListener('pageshow', e=>{ if (e.persisted) maybeRefresh(); });
+setInterval(()=>{ if (dropped.length || Object.keys(newAt).length) renderHits(); }, 60000); // age out markers
 addEventListener('scroll', ()=>$('nav').classList.toggle('scrolled', scrollY>40), {passive:true});
 
 let timer;
