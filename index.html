@@ -87,8 +87,8 @@ button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
 .up{color:var(--green)}.dn{color:var(--red)}
 .warnline{color:var(--orange)}
 .new{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--blue);padding:2px 6px;border-radius:6px;letter-spacing:.2px;flex:none}
-.symrow{display:flex;align-items:center;gap:5px;min-width:0}
-.symrow .sym{flex:0 1 auto;min-width:0}
+.symrow{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden}
+.symrow .sym{flex:0 1 auto;min-width:min(44px,max-content)}
 .stag{display:inline-grid;place-items:center;min-width:22px;height:17px;padding:0 4px;border-radius:5px;font-size:10px;font-weight:700;letter-spacing:.3px;flex:none;font-variant-numeric:tabular-nums}
 .stag.more{background:var(--fill);color:var(--label2)}
 .dropped .av{filter:grayscale(1);opacity:.55}.dropped .sym{color:var(--label2);text-decoration:line-through;text-decoration-color:rgba(255,69,58,.7)}
@@ -206,6 +206,12 @@ button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
 .view{display:none;animation:fade .35s var(--ease)}
 .view.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.stabs{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 0;padding:2px 16px;scrollbar-width:none;scroll-snap-type:x proximity}
+.stabs::-webkit-scrollbar{display:none}
+.stabs button{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px 0 10px;border-radius:999px;background:var(--fill2);font-size:14px;font-weight:600;color:var(--label);scroll-snap-align:start;transition:background .2s,color .2s}
+.stabs button[aria-selected=true]{background:#fff;color:#000}
+.stabs .n{font-variant-numeric:tabular-nums;color:var(--label2);font-weight:500}
+.stabs button[aria-selected=true] .n{color:rgba(0,0,0,.5)}
 .aic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
 .aic svg{width:18px;height:18px}
 .when{font-size:13px;color:var(--label2);flex:none;text-align:right}
@@ -246,6 +252,7 @@ button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
 
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search coins" autocomplete="off" aria-label="Search coins"></label>
 
+    <div class="stabs" id="stratTabs" role="tablist" aria-label="Strategy tabs" style="display:none"></div>
     <div class="controls">
       <div class="seg" id="seg" role="tablist"><span class="thumb"></span><button data-seg="pass" role="tab">Passing</button><button data-seg="near" role="tab">Almost</button></div>
       <label class="menu"><span id="sortLbl">Volume</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 4.5 4 4 4-4"/></svg>
@@ -271,7 +278,10 @@ button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
 
   <!-- FILTERS -->
   <section class="view" id="v-filters">
-    <div class="section" style="margin-top:0"><div class="list glass" style="--inset:60px">
+    <div class="section" style="margin-top:0"><div class="list glass">
+      <label class="cell"><span class="grow">All Strategies Mode</span><input type="checkbox" class="switch" id="allMode"></label>
+    </div><div class="ftr">Runs every strategy at once. The Trenches screen gets a tab for each strategy, plus an All tab with every coin that passes any of them.</div></div>
+    <div class="section"><div class="list glass" style="--inset:60px">
       <button class="cell" data-act="tab" data-tab="strats" id="filterStrat"></button>
     </div></div>
     <div class="section"><div class="hdr" id="rulesHdr">Rules</div><div class="list glass" id="rules"></div>
@@ -485,7 +495,7 @@ const stag = s => `<span class="stag" title="${esc(s.name)}" style="color:${s.co
 // Every strategy this coin passes right now (strategies with no rules set are skipped). Active one first.
 const passedBy = p => STRATEGIES.filter(s=>{ const t = thresholds(s.id); return active(t).length && !fails(p,t).length; })
   .sort((a,b)=>(b.id===presetId)-(a.id===presetId));
-const tagRow = (p, max=4) => { const l = passedBy(p); return l.slice(0,max).map(stag).join('') + (l.length>max ? `<span class="stag more">+${l.length-max}</span>` : ''); };
+const tagRow = (p, max=3) => { const l = passedBy(p); return l.slice(0,max).map(stag).join('') + (l.length>max ? `<span class="stag more">+${l.length-max}</span>` : ''); };
 const riskDots = n => `<span class="risk" aria-label="Risk ${n} of 5">${[1,2,3,4,5].map(i=>`<i style="${i<=n?`background:${n>=5?'var(--red)':n>=4?'var(--orange)':n>=3?'var(--yellow)':'var(--green)'}`:''}"></i>`).join('')}</span>`;
 const tile = (s,xl) => `<span class="tile${xl?' xl':''}" style="background:linear-gradient(160deg,${s.color},color-mix(in srgb,${s.color} 70%,#000))"><svg viewBox="0 0 24 24" fill="currentColor">${I[s.icon]}</svg></span>`;
 const chev = `<svg class="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5 7.5 7.5l-6 6"/></svg>`;
@@ -524,22 +534,35 @@ let base = null;            // passing coins at the last refresh, for this exact
 const newAt = {};           // pair -> when it started passing
 let dropped = [];           // [{p, at, why}]
 const KEEP = 10*60000;      // markers last 10 minutes
-const ruleKey = () => presetId + JSON.stringify(thresholds());
+// In All Strategies Mode the Trenches screen shows one strategy tab or "all" at once.
+let allMode = !!store.get('allMode', false), viewStrat = store.get('viewStrat', 'all');
+const liveStrats = () => STRATEGIES.filter(s=>active(thresholds(s.id)).length);
+const viewId = () => allMode ? (viewStrat==='all' || liveStrats().some(s=>s.id===viewStrat) ? viewStrat : 'all') : presetId;
+const viewStrats = () => viewId()==='all' ? liveStrats() : [strat(viewId())];
+const passesView = p => viewStrats().some(s=>!fails(p, thresholds(s.id)).length);
+const ruleKey = () => viewId() + JSON.stringify(viewStrats().map(s=>thresholds(s.id)));
+const SHORT = {fresh:'Fresh', degen:'Degen', healthy:'10% Liq', steady:'Steady', momo:'Momentum', spike:'Vol Spike', pressure:'Buy Pressure', dip:'Dip', custom:'Mine'};
+function renderTabs(){
+  const box = $('stratTabs'); box.style.display = allMode ? '' : 'none'; if (!allMode) return;
+  const v = viewId(), n = list => pairs.length ? pairs.filter(p=>list.some(s=>!fails(p,thresholds(s.id)).length)).length : '–';
+  box.innerHTML = `<button data-act="vstrat" data-id="all" aria-selected="${v==='all'}">All <span class="n">${n(liveStrats())}</span></button>` +
+    liveStrats().map(s=>`<button data-act="vstrat" data-id="${s.id}" aria-selected="${v===s.id}">${stag(s)} ${esc(SHORT[s.id]||s.name)} <span class="n">${n([s])}</span></button>`).join('');
+}
 function snapshotBase(){
-  const t = thresholds(), pass = pairs.filter(p=>!fails(p,t).length);
+  const pass = pairs.filter(passesView);
   base = {key:ruleKey(), set:new Set(pass.map(p=>p.pair)), snap:Object.fromEntries(pass.map(p=>[p.pair,p]))};
 }
 // Called after each data refresh. Returns {added, gone} counts.
 function diffPass(){
-  const t = thresholds(), now = Date.now();
-  const passNow = new Set(pairs.filter(p=>!fails(p,t).length).map(p=>p.pair));
+  const now = Date.now(), one = viewStrats().length===1 ? viewStrats()[0] : null;
+  const passNow = new Set(pairs.filter(passesView).map(p=>p.pair));
   let added = 0, gone = 0;
   if (base && base.key===ruleKey()){
     for (const id of passNow) if (!base.set.has(id)){ newAt[id] = now; added++; }
     for (const id of base.set) if (!passNow.has(id)){
-      const cur = byPair[id], f = cur ? fails(cur,t)[0] : null;
+      const cur = byPair[id], f = cur && one ? fails(cur,thresholds(one.id))[0] : null;
       dropped = dropped.filter(d=>d.p.pair!==id);
-      dropped.push({p:cur||base.snap[id], at:now, why: f ? `Now fails ${f.label}` : 'No longer listed by DEX Screener'});
+      dropped.push({p:cur||base.snap[id], at:now, why: !cur ? 'No longer listed by DEX Screener' : f ? `Now fails ${f.label}` : 'No longer passes any strategy'});
       gone++;
     }
   }
@@ -552,21 +575,27 @@ function clearMarkers(){ dropped = []; for (const id in newAt) delete newAt[id];
 
 function renderHits(){
   if (base && base.key!==ruleKey()) clearMarkers(); // rules changed: old markers would be misleading
-  const s = strat(), t = thresholds();
-  const scored = pairs.map(p=>({p, f:fails(p,t)}));
-  const pass = scored.filter(x=>!x.f.length), near = scored.filter(x=>x.f.length===1);
+  const vs = viewStrats(), v = viewId(), s = v==='all' ? null : strat(v);
+  // For each coin: passing, or the first strategy it missed by exactly one rule.
+  const scored = pairs.map(p=>{
+    let pass = false, miss = null;
+    for (const x of vs){ const f = fails(p, thresholds(x.id)); if (!f.length){ pass = true; break; } if (f.length===1 && !miss) miss = (vs.length>1 ? x.code+': ' : '') + f[0].label; }
+    return {p, pass, miss};
+  });
+  const pass = scored.filter(x=>x.pass), near = scored.filter(x=>!x.pass && x.miss);
   $('count').textContent = pairs.length ? pass.length : '–';
   if (pairs.length) $('ofN').textContent = `of ${pairs.length} coins pass`;
-  const chip = $('stratChip'); chip.children[0].style.background = s.color; chip.children[1].textContent = s.name;
+  const chip = $('stratChip'); chip.children[0].style.background = s ? s.color : 'conic-gradient(#ff9f0a,#30d158,#0a84ff,#bf5af2,#ff375f,#ff9f0a)'; chip.children[1].textContent = s ? s.name : 'All strategies';
+  renderTabs();
   const q = query.toLowerCase();
   let list = (seg==='pass'?pass:near).filter(x=>!q || x.p.sym.toLowerCase().includes(q) || x.p.name.toLowerCase().includes(q));
   list.sort((a,b)=>sorters[sort](a.p,b.p));
   const shown = seg==='near' ? list.slice(0,25) : list;
   $('coinList').style.display = '';
   $('coinList').innerHTML = !pairs.length ? `<div class="empty">Loading…</div>`
-    : shown.length ? shown.map(x=>coinRow(x.p, seg==='near' && x.f[0].label)).join('')
+    : shown.length ? shown.map(x=>coinRow(x.p, seg==='near' && x.miss)).join('')
     : `<div class="empty"><svg viewBox="0 0 24 24" fill="currentColor">${I.shield}</svg><b>${q?'No matches':'Nothing passes right now'}</b>${q?'Try another name.':seg==='pass'?'That\'s normal for strict rules. Check the Almost tab or try again in a few minutes.':'No coins missed by just one rule.'}</div>`;
-  $('listFtr').textContent = seg==='near' ? 'Coins that failed exactly one rule, and which one.' : shown.length ? 'Tap a coin for full stats and which rules it passed.' : '';
+  $('listFtr').textContent = seg==='near' ? (vs.length>1 ? 'Coins that pass no strategy but missed one by a single rule. The code says which strategy.' : 'Coins that failed exactly one rule, and which one.') : shown.length ? 'Tap a coin for full stats and which rules it passed.' : '';
   $('rulesHdr').innerHTML = `Rules · <span style="color:var(--label)">${pass.length} passing</span>`;
   const drops = seg==='pass' ? dropped.filter(d=>Date.now()-d.at < KEEP).filter(d=>!q || d.p.sym.toLowerCase().includes(q)).slice().reverse() : [];
   $('dropSec').style.display = drops.length ? '' : 'none';
@@ -582,7 +611,8 @@ function renderStrats(){
 
 function renderFilters(){
   const s = strat(), t = thresholds();
-  $('filterStrat').innerHTML = `${tile(s)}<span class="grow"><div class="sym" style="font-weight:400">${esc(s.name)}</div><div class="sub">Active strategy</div></span><span class="val">Change</span>${chev}`;
+  $('allMode').checked = allMode;
+  $('filterStrat').innerHTML = `${tile(s)}<span class="grow"><div class="sym" style="font-weight:400">${esc(s.name)}</div><div class="sub">${allMode?'Rules below edit this strategy':'Active strategy'}</div></span><span class="val">Change</span>${chev}`;
   $('rules').innerHTML = RULES.map(r=>`<label class="cell" for="r_${r.k}"><span class="grow sym" style="font-weight:400">${r.label}</span><input class="num" id="r_${r.k}" data-k="${r.k}" type="number" inputmode="decimal" value="${t[r.k]??''}" placeholder="Off"><span class="val" style="width:14px">${r.unit==='#'?'':r.unit}</span></label>`).join('');
   $('everyLbl').textContent = every;
 }
@@ -894,10 +924,13 @@ document.addEventListener('click', e=>{
   if (a==='tab'){ closeAll(); setTab(el.dataset.tab); }
   else if (a==='coin'){ const p = byPair[el.dataset.pair]; if (p) coinSheet(p); }
   else if (a==='strat') stratSheet(strat(el.dataset.id));
-  else if (a==='use'){ presetId = el.dataset.id; store.set('preset',presetId); closeAll(); renderStrats(); setTab('hits'); renderHits(); toast(`Using ${strat().name}`); }
+  else if (a==='use'){ presetId = el.dataset.id; store.set('preset',presetId); if (allMode){ viewStrat = presetId; store.set('viewStrat',viewStrat); } closeAll(); renderStrats(); setTab('hits'); renderHits(); toast(`Using ${strat().name}`); }
   else if (a==='tweak'){ presetId = el.dataset.id; store.set('preset',presetId); closeAll(); setTab('filters'); renderHits(); }
   else if (a==='logcoin'){ const p = byPair[el.dataset.pair]; if (p) addToLog(p); }
   else if (a==='close') closeAll();
+  else if (a==='vstrat'){ viewStrat = el.dataset.id; store.set('viewStrat', viewStrat);
+    if (viewStrat!=='all'){ presetId = viewStrat; store.set('preset', presetId); }
+    renderHits(); el.scrollIntoView({inline:'nearest', block:'nearest', behavior:'smooth'}); }
   else if (a==='score') scoreSheet(strat(el.dataset.id));
   else if (a==='closeAction'){ $('action').classList.remove('on'); $('dim').classList.remove('on'); }
   else if (a==='int-'||a==='int+'){ every = Math.min(30, Math.max(1, every + (a==='int+'?1:-1))); $('everyLbl').textContent = every; schedule(); }
@@ -915,6 +948,7 @@ $('rules').addEventListener('input', e=>{
 });
 $('reset').addEventListener('click', ()=>{ delete edits[presetId]; store.set('edits',edits); renderFilters(); renderHits(); toast('Back to defaults'); });
 $('refresh').addEventListener('click', load);
+$('allMode').addEventListener('change', e=>{ allMode = e.target.checked; store.set('allMode', allMode); renderFilters(); renderHits(); toast(allMode ? 'All strategies on' : 'Single strategy mode'); });
 $('checkLog').dataset.html = $('checkLog').innerHTML;
 $('checkLog').addEventListener('click', checkLog);
 $('clearLog').addEventListener('click', ()=>{ if (!log.length) return toast('Log is already empty'); $('action').classList.add('on'); $('dim').classList.add('on'); });
