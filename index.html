@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>The Trenches</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trenches">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+  THE TRENCHES — a fun memecoin watchlist, not a money tool.
+  Data: DEX Screener free public API (no key). Nothing here trades or connects a wallet.
+  Change a strategy for good: edit the STRATEGIES list in the <script> at the bottom.
+*/
+:root{
+  --bg:#000;--label:#fff;--label2:rgba(235,235,245,.62);--label3:rgba(235,235,245,.32);
+  --sep:rgba(84,84,88,.55);--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.16);
+  --cell:rgba(28,28,30,.72);--blue:#0a84ff;--green:#30d158;--red:#ff453a;--orange:#ff9f0a;
+  --yellow:#ffd60a;--purple:#bf5af2;--teal:#40c8e0;--indigo:#5e5ce6;--pink:#ff375f;--gray:#8e8e93;
+  --glass:rgba(38,38,42,.52);--glassline:rgba(255,255,255,.13);
+  --ease:cubic-bezier(.32,.72,0,1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--label);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.41px;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+a{color:var(--blue);text-decoration:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:10px}
+
+/* ambient light behind the glass */
+.aura{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.aura i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.42}
+.aura i:nth-child(1){width:520px;height:520px;background:#1f3dff;top:-180px;left:-160px}
+.aura i:nth-child(2){width:460px;height:460px;background:#8a2be2;top:30%;right:-200px;opacity:.3}
+.aura i:nth-child(3){width:420px;height:420px;background:#00b86b;bottom:-200px;left:10%;opacity:.22}
+
+/* Liquid glass */
+.glass{position:relative;background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%);
+  border:.5px solid var(--glassline);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 1px rgba(255,255,255,.04),0 10px 40px rgba(0,0,0,.45)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.05))}
+
+.app{max-width:720px;margin:0 auto;padding:0 16px calc(120px + env(safe-area-inset-bottom))}
+
+/* Navigation bar */
+.nav{position:sticky;top:0;z-index:20;height:calc(52px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);margin:0 -16px;display:flex;align-items:center;justify-content:center;transition:background .25s,border-color .25s}
+.nav.scrolled{background:rgba(18,18,20,.62);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-bottom:.5px solid var(--sep)}
+.nav .small{font-size:17px;font-weight:600;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
+.nav.scrolled .small{opacity:1;transform:none}
+.nav .right{position:absolute;right:16px;bottom:6px;display:flex;gap:10px}
+.circle{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--label)}
+.circle svg{width:20px;height:20px}
+.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.large{font-size:34px;font-weight:700;letter-spacing:.37px;line-height:1.2;margin:2px 0 14px}
+
+/* Lists */
+.section{margin:22px 0 0}
+.hdr{font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:-.08px;margin:0 16px 7px}
+.ftr{font-size:13px;color:var(--label2);letter-spacing:-.08px;margin:7px 16px 0;line-height:1.4}
+.list{border-radius:26px;overflow:hidden}
+.cell{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 16px;position:relative;width:100%;text-align:left}
+.cell + .cell::before{content:"";position:absolute;top:0;right:0;left:var(--inset,16px);border-top:.5px solid var(--sep)}
+button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
+.grow{flex:1}
+.sub{font-size:13px;color:var(--label2);letter-spacing:-.08px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{width:9px;height:15px;color:var(--label3);flex:none}
+.val{color:var(--label2)}
+
+/* Coin row */
+.av{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;letter-spacing:0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 6px rgba(0,0,0,.25)}
+.sym{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px{text-align:right;flex:none}
+.px .p{font-variant-numeric:tabular-nums;font-size:15px}
+.badge{display:inline-block;min-width:72px;text-align:right;padding:3px 8px;border-radius:7px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:#fff;margin-top:3px}
+.b-up{background:var(--green)}.b-dn{background:var(--red)}.b-0{background:var(--fill)}
+.up{color:var(--green)}.dn{color:var(--red)}
+.warnline{color:var(--orange)}
+
+/* Summary card */
+.hero{border-radius:30px;padding:18px 18px 16px;display:grid;gap:12px}
+.hero .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.count{font-size:64px;font-weight:700;letter-spacing:-1.5px;line-height:.95;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff,#c8ffd9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--fill);font-size:15px;font-weight:500;white-space:nowrap;max-width:60%;flex:none}
+.chip span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.chip .dot{width:8px;height:8px;border-radius:50%}
+.meta{font-size:13px;color:var(--label2);display:flex;gap:6px;align-items:center}
+.live{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+
+/* Search + controls */
+.search{display:flex;align-items:center;gap:8px;height:40px;border-radius:999px;padding:0 14px;background:var(--fill2);margin-top:14px}
+.search svg{width:17px;height:17px;color:var(--label2);flex:none}
+.search input{flex:1;background:none;border:0;outline:0;font-size:17px;height:100%}
+.search input::placeholder{color:var(--label2)}
+.controls{display:flex;gap:10px;margin-top:12px;align-items:center}
+.seg{position:relative;display:grid;grid-auto-columns:1fr;grid-auto-flow:column;flex:1;background:var(--fill2);border-radius:999px;padding:3px;height:36px}
+.seg button{position:relative;z-index:1;font-size:14px;font-weight:500;border-radius:999px;transition:color .2s}
+.seg .thumb{position:absolute;top:3px;bottom:3px;left:3px;border-radius:999px;background:#636366;box-shadow:0 3px 8px rgba(0,0,0,.25),inset 0 .5px 0 rgba(255,255,255,.3);transition:transform .35s var(--ease)}
+.menu{position:relative;height:36px;border-radius:999px;background:var(--fill2);display:flex;align-items:center;padding:0 12px 0 14px;gap:6px;font-size:14px;font-weight:500;color:var(--blue)}
+.menu select{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
+.menu svg{width:11px;height:11px}
+
+/* Buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:999px;font-size:17px;font-weight:600}
+.btn-fill{background:var(--blue);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 20px rgba(10,132,255,.35)}
+.btn-tint{background:rgba(10,132,255,.18);color:var(--blue)}
+.btn-red{background:rgba(255,69,58,.16);color:var(--red)}
+.btn:active,.circle:active{transform:scale(.97);transition:transform .1s}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+
+/* Strategy tiles */
+.tile{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.tile svg{width:19px;height:19px}
+.tile.xl{width:72px;height:72px;border-radius:20px;margin:0 auto}.tile.xl svg{width:40px;height:40px}
+.risk{display:inline-flex;gap:3px;vertical-align:middle}
+.risk i{width:6px;height:6px;border-radius:50%;background:var(--fill)}
+.check{color:var(--blue);width:18px;height:18px;flex:none}
+
+/* Inputs in cells */
+.num{width:84px;text-align:right;background:none;border:0;outline:0;color:var(--blue);font-size:17px;font-variant-numeric:tabular-nums}
+.num::placeholder{color:var(--label3)}
+.num::-webkit-inner-spin-button,.num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.num{-moz-appearance:textfield}
+.switch{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:999px;background:var(--fill);position:relative;cursor:pointer;transition:background .25s;flex:none;margin:0}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.2),0 3px 1px rgba(0,0,0,.06);transition:transform .3s var(--ease)}
+.switch:checked{background:var(--green)}.switch:checked::after{transform:translateX(20px)}
+.stepper{display:flex;background:var(--fill);border-radius:9px;overflow:hidden;flex:none}
+.stepper button{width:46px;height:32px;font-size:22px;line-height:1;display:grid;place-items:center}
+.stepper button + button{border-left:.5px solid var(--sep)}
+
+/* Stat grid (sheet) */
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{border-radius:18px;padding:12px 14px;background:rgba(255,255,255,.06)}
+.stat .k{font-size:13px;color:var(--label2)}
+.stat .v{font-size:20px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+
+/* Tab bar */
+.tabbar{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;padding:5px;border-radius:999px;gap:2px;width:min(420px,calc(100% - 32px))}
+.tabbar button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 4px 6px;border-radius:999px;font-size:10px;font-weight:600;color:var(--label);letter-spacing:.1px;transition:color .2s,background .3s var(--ease)}
+.tabbar svg{width:24px;height:24px}
+.tabbar button[aria-selected=true]{color:var(--blue);background:rgba(255,255,255,.1)}
+
+/* Sheets */
+.dim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .35s}
+.dim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:41;left:0;right:0;bottom:0;margin:0 auto;max-width:720px;max-height:92vh;border-radius:38px 38px 0 0;transform:translateY(105%);transition:transform .5s var(--ease);display:flex;flex-direction:column;background:rgba(30,30,33,.78)}
+.sheet.on{transform:none}
+.grab{width:36px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:7px auto 0;flex:none}
+.sheet .x{position:absolute;top:14px;right:16px;z-index:2;width:32px;height:32px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--label2)}
+.sheet .x svg{width:12px;height:12px}
+.sheet .body{overflow-y:auto;padding:10px 20px calc(28px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.sheet h2{font-size:28px;font-weight:700;letter-spacing:.36px;margin:6px 0 2px;line-height:1.15}
+.sheet h3{font-size:20px;font-weight:600;margin:22px 0 6px;letter-spacing:.38px}
+.sheet p{margin:0;color:var(--label2);font-size:16px;line-height:1.45}
+.bul{margin:0;padding-left:20px;color:var(--label2);font-size:16px;line-height:1.45}
+.bul li{margin:3px 0}
+.rulerow{display:flex;gap:10px;align-items:center}
+.rulerow svg{width:18px;height:18px;flex:none}
+.rc{border-radius:22px;padding:16px;margin-top:22px;background:rgba(255,255,255,.06);border:.5px solid var(--glassline)}
+.rc .head{display:flex;align-items:center;gap:12px}
+.rc .seal{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.rc .seal svg{width:26px;height:26px}
+.rc .verdict{font-size:20px;font-weight:700}
+.rc .rows{margin-top:12px;border-radius:16px;overflow:hidden;background:rgba(0,0,0,.22)}
+.rc .rows .cell{min-height:44px;padding:8px 12px;font-size:15px;white-space:nowrap}
+.rc .ok{color:var(--green)}.rc .bad{color:var(--red)}.rc .meh{color:var(--orange)}
+.rc .rk{font-size:14px;color:var(--label2);margin-top:12px;line-height:1.5}
+.shimmer{height:14px;border-radius:7px;margin-top:10px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* Action sheet */
+.action{position:fixed;z-index:51;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;padding:0 10px;display:grid;gap:8px;transform:translateY(120%);transition:transform .45s var(--ease)}
+.action.on{transform:none}
+.action .grp{border-radius:22px;overflow:hidden}
+.action .t{padding:14px 16px;text-align:center;font-size:13px;color:var(--label2)}
+.action button{width:100%;min-height:57px;font-size:20px;border-top:.5px solid var(--sep)}
+.action .cancel{border-top:0;font-weight:600;color:var(--blue)}
+
+/* Toast (island style) */
+.toast{position:fixed;z-index:60;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-140%) scale(.9);padding:10px 18px 10px 12px;border-radius:999px;background:rgba(20,20,22,.9);display:flex;gap:10px;align-items:center;font-size:15px;font-weight:600;transition:transform .5s var(--ease);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.toast.on{transform:translate(-50%,0) scale(1)}
+.toast svg{width:22px;height:22px;color:var(--green)}
+
+.empty{text-align:center;padding:40px 20px;color:var(--label2)}
+.empty svg{width:46px;height:46px;color:var(--label3);margin-bottom:8px}
+.empty b{display:block;color:var(--label);font-size:20px;margin-bottom:4px}
+.note{border-radius:22px;padding:14px 16px;font-size:14px;color:var(--label2);line-height:1.45;display:flex;gap:12px}
+.note svg{width:22px;height:22px;color:var(--yellow);flex:none;margin-top:1px}
+.view{display:none;animation:fade .35s var(--ease)}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.logsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.logsum .stat{background:none}
+.logsum .v{font-size:24px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<div class="app">
+  <nav class="nav" id="nav">
+    <span class="small" id="smallTitle">The Trenches</span>
+    <div class="right">
+      <button class="circle glass" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
+    </div>
+  </nav>
+  <h1 class="large" id="largeTitle">The Trenches</h1>
+
+  <!-- HITS -->
+  <section class="view on" id="v-hits">
+    <div class="hero glass">
+      <div class="top">
+        <div><div class="count" id="count">–</div><div class="meta" style="margin-top:6px" id="ofN">Loading coins…</div></div>
+        <button class="chip" data-act="tab" data-tab="strats" id="stratChip"><span class="dot"></span><span></span><svg class="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5 7.5 7.5l-6 6"/></svg></button>
+      </div>
+      <div class="meta"><span class="live" id="liveDot"></span><span id="status">Connecting to DEX Screener…</span></div>
+    </div>
+
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search coins" autocomplete="off" aria-label="Search coins"></label>
+
+    <div class="controls">
+      <div class="seg" id="seg" role="tablist"><span class="thumb"></span><button data-seg="pass" role="tab">Passing</button><button data-seg="near" role="tab">Almost</button></div>
+      <label class="menu"><span id="sortLbl">Volume</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 4.5 4 4 4-4"/></svg>
+        <select id="sort" aria-label="Sort by"><option value="vol24">Volume</option><option value="chg1h">1h change</option><option value="liq">Liquidity</option><option value="new">Newest</option></select></label>
+    </div>
+
+    <div class="section"><div class="list glass" id="coinList"></div><div class="ftr" id="listFtr"></div></div>
+
+    <div class="section note glass"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></svg>
+      <div>A game, not financial advice. These strategies come from online guides and none of them has been shown to make money. Most memecoins go to zero. Log hits and check them later to see for yourself.</div></div>
+  </section>
+
+  <!-- STRATEGIES -->
+  <section class="view" id="v-strats">
+    <p class="ftr" style="margin:0 4px 0;font-size:15px">Tap a strategy to read how it works, what goes wrong, and what to check. The checkmark is the one filtering your list.</p>
+    <div class="section"><div class="hdr">From online guides</div><div class="list glass" id="stratListA" style="--inset:60px"></div></div>
+    <div class="section"><div class="hdr">Common trader ideas</div><div class="list glass" id="stratListB" style="--inset:60px"></div>
+      <div class="ftr">Popular rules of thumb with no single source. None has a tested track record.</div></div>
+    <div class="section"><div class="list glass" id="stratListC" style="--inset:60px"></div></div>
+  </section>
+
+  <!-- FILTERS -->
+  <section class="view" id="v-filters">
+    <div class="section" style="margin-top:0"><div class="list glass" style="--inset:60px">
+      <button class="cell" data-act="tab" data-tab="strats" id="filterStrat"></button>
+    </div></div>
+    <div class="section"><div class="hdr" id="rulesHdr">Rules</div><div class="list glass" id="rules"></div>
+      <div class="ftr">Leave a rule blank to turn it off. Changes apply instantly and are saved on this device.</div></div>
+    <div class="section"><div class="hdr">Refresh</div><div class="list glass">
+      <label class="cell"><span class="grow">Auto-Refresh</span><input type="checkbox" class="switch" id="auto"></label>
+      <div class="cell"><span class="grow">Every <span id="everyLbl">2</span> min</span><div class="stepper"><button data-act="int-" aria-label="Less often">−</button><button data-act="int+" aria-label="More often">+</button></div></div>
+    </div><div class="ftr">DEX Screener allows about 60 list requests a minute. Every 1–2 minutes is plenty.</div></div>
+    <div class="section"><div class="list glass"><button class="cell" id="reset" style="justify-content:center;color:var(--red)">Reset to Strategy Defaults</button></div></div>
+  </section>
+
+  <!-- LOG -->
+  <section class="view" id="v-log">
+    <div class="logsum glass" style="border-radius:26px;padding:4px" id="logSum"></div>
+    <div class="section row2"><button class="btn btn-fill" id="checkLog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>Check Prices</button><button class="btn btn-red" id="clearLog">Clear Log</button></div>
+    <div class="section"><div class="list glass" id="logList"></div>
+      <div class="ftr">Saved on this device only. Prices are compared without fees or slippage, so real results would be worse. A good forward test needs weeks and dozens of hits, not one lucky day.</div></div>
+  </section>
+</div>
+
+<nav class="tabbar glass" role="tablist" id="tabbar">
+  <button data-act="tab" data-tab="hits" aria-selected="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 1.5c.4 3.1 2.4 4.9 4.1 6.9 1.5 1.8 2.9 3.8 2.9 6.6A8.5 8.5 0 0 1 12 23.5 8.5 8.5 0 0 1 3.5 15c0-3.2 1.7-5.4 3.5-7 .3 1.8 1.1 3 2.4 3.6C9.1 7.6 10.7 4 13.5 1.5zM12 21a3.6 3.6 0 0 0 3.6-3.6c0-2-1.4-3-2.6-4.6-.4 1.5-1.2 2.3-2.4 2.7-.2-.9-.6-1.5-1.2-2A4.7 4.7 0 0 0 8.4 17.4 3.6 3.6 0 0 0 12 21z"/></svg>Trenches</button>
+  <button data-act="tab" data-tab="strats" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h10.5A3.5 3.5 0 0 1 19 6.5V21l-4-2.2L11 21l-4-2.2L3 21V5a2 2 0 0 1 2-2zm2 5v2h8V8H7zm0 4v2h6v-2H7z"/></svg>Strategies</button>
+  <button data-act="tab" data-tab="filters" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5h9.2a3 3 0 0 1 5.6 0H21v2h-3.2a3 3 0 0 1-5.6 0H3v-2zm0 9h3.2a3 3 0 0 1 5.6 0H21v2h-9.2a3 3 0 0 1-5.6 0H3v-2z"/></svg>Filters</button>
+  <button data-act="tab" data-tab="log" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 5v6l5 3 1-1.7-4-2.4V7h-2z"/></svg>Hit Log</button>
+</nav>
+
+<div class="dim" id="dim"></div>
+<div class="sheet glass" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div>
+  <button class="x" data-act="close" aria-label="Close"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg></button>
+  <div class="body" id="sheetBody"></div></div>
+<div class="action" id="action"><div class="grp glass"><div class="t">This deletes every logged hit on this device. It can't be undone.</div><button id="confirmClear" style="color:var(--red)">Clear Log</button></div><div class="grp glass"><button class="cancel" data-act="closeAction">Cancel</button></div></div>
+<div class="toast glass" id="toast"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.2 13.6 6.3-6.3-1.4-1.4-4.9 4.9-2.3-2.3-1.4 1.4 3.7 3.7z"/></svg><span id="toastTxt"></span></div>
+
+<script>
+{
+const API = 'https://api.dexscreener.com';
+const CHAIN = 'solana';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Token names are written by anyone: strip links and odd characters, cap length.
+const clean = s => String(s ?? '').replace(/https?:\/\/\S+/gi,'').replace(/[^\p{L}\p{N}\s.$_-]/gu,'').trim().slice(0,22);
+const money = n => n==null||!isFinite(n) ? '–' : n>=1e9 ? '$'+(n/1e9).toFixed(2)+'B' : n>=1e6 ? '$'+(n/1e6).toFixed(2)+'M' : n>=1e3 ? '$'+(n/1e3).toFixed(1)+'K' : '$'+Math.round(n);
+const SUB = '₀₁₂₃₄₅₆₇₈₉';
+const price = n => {
+  if (n==null||!isFinite(n)||n<=0) return '–';
+  if (n>=1) return '$'+n.toLocaleString(undefined,{maximumFractionDigits:3});
+  if (n>=0.0001) return '$'+n.toPrecision(3);
+  const [m,e] = n.toExponential(2).split('e-'); // 4.38e-7 -> $0.0₆438
+  return '$0.0'+String(+e-1).split('').map(d=>SUB[d]).join('')+m.replace('.','');
+};
+const sgn = n => (n>=0?'+':'')+n.toFixed(1)+'%';
+const pctTxt = n => n==null||!isFinite(n) ? '–' : `<span class="${n>=0?'up':'dn'}">${sgn(n)}</span>`;
+const badge = n => n==null||!isFinite(n) ? `<span class="badge b-0">–</span>` : `<span class="badge ${n>0?'b-up':n<0?'b-dn':'b-0'}">${sgn(n)}</span>`;
+const age = h => h==null ? '–' : h<1 ? Math.max(1,Math.round(h*60))+'m' : h<48 ? h.toFixed(1)+'h' : Math.round(h/24)+'d';
+const safeAddr = a => /^[A-Za-z0-9]{20,64}$/.test(a||'');
+const pairLink = p => safeAddr(p.pair) ? `https://dexscreener.com/${CHAIN}/${p.pair}` : null;
+const hue = s => { let h=0; for (const c of String(s)) h=(h*31+c.charCodeAt(0))%360; return h; };
+const avatar = p => { const h=hue(p.token||p.sym); const t=esc((p.sym||'?').replace(/[^\p{L}\p{N}]/gu,'').slice(0,2).toUpperCase()||'?');
+  return `<span class="av" style="background:linear-gradient(145deg,hsl(${h} 75% 58%),hsl(${(h+40)%360} 70% 38%))">${t}</span>`; };
+const store = {
+  get(k,d){ try { return JSON.parse(localStorage.getItem('mh_'+k)) ?? d } catch { return d } },
+  set(k,v){ try { localStorage.setItem('mh_'+k, JSON.stringify(v)) } catch {} },
+};
+
+// ---------- Rules: what each filter box tests ----------
+const RULES = [
+  {k:'minLiq',     label:'Min Liquidity',        unit:'$', get:p=>p.liq,    min:true,  say:v=>`Liquidity of ${money(v)} or more`},
+  {k:'minMcap',    label:'Min Mcap',       unit:'$', get:p=>p.mcap,   min:true,  say:v=>`Market cap of ${money(v)} or more`},
+  {k:'maxMcap',    label:'Max Mcap',       unit:'$', get:p=>p.mcap,   min:false, say:v=>`Market cap of ${money(v)} or less`},
+  {k:'minAgeH',    label:'Min Pair Age',         unit:'h', get:p=>p.ageH,   min:true,  say:v=>`Pair at least ${v} hours old`},
+  {k:'maxAgeH',    label:'Max Pair Age',         unit:'h', get:p=>p.ageH,   min:false, say:v=>`Pair no more than ${v} hours old`},
+  {k:'minVol24',   label:'Min Vol 24h',       unit:'$', get:p=>p.vol24,  min:true,  say:v=>`${money(v)}+ traded in 24 hours`},
+  {k:'minVol1h',   label:'Min Vol 1h',        unit:'$', get:p=>p.vol1h,  min:true,  say:v=>`${money(v)}+ traded in the last hour`},
+  {k:'minVolSpike',label:'Min Vol Spike',     unit:'×', get:p=>p.spike,  min:true,  say:v=>`This hour's volume at least ${v}× its average hour`},
+  {k:'minChg1h',   label:'Min 1h Move',        unit:'%', get:p=>p.chg1h,  min:true,  say:v=>`Price change this hour of ${sgn(v)} or more`},
+  {k:'maxChg1h',   label:'Max 1h Move',        unit:'%', get:p=>p.chg1h,  min:false, say:v=>`Price change this hour no more than ${sgn(v)}`},
+  {k:'minChg24',   label:'Min 24h Move',       unit:'%', get:p=>p.chg24,  min:true,  say:v=>`24h change of ${sgn(v)} or more`},
+  {k:'maxChg24',   label:'Max 24h Move',       unit:'%', get:p=>p.chg24,  min:false, say:v=>`24h change of ${sgn(v)} or worse`},
+  {k:'minTx1h',    label:'Min Trades 1h',      unit:'#', get:p=>p.tx1h,   min:true,  say:v=>`At least ${v} trades in the last hour`},
+  {k:'minBuyPct',  label:'Min Buys 1h',   unit:'%', get:p=>p.buyPct, min:true,  say:v=>`At least ${v}% of the last hour's trades are buys`},
+  {k:'minLiqPct',  label:'Min Liq/Mcap', unit:'%', get:p=>p.liqPct, min:true,  say:v=>`Liquidity worth ${v}%+ of the market cap`},
+  {k:'minVolPct',  label:'Min Vol/Mcap',    unit:'%', get:p=>p.volPct, min:true,  say:v=>`24h volume worth ${v}%+ of the market cap`},
+];
+
+// ---------- Strategies (EDIT HERE to change one for good) ----------
+const I = { // small SF-Symbols-like icons
+  rocket:'<path d="M12 2c3.5 2 5.5 6 5 11l2.5 3-3 3-2-2h-5l-2 2-3-3L7 13C6.5 8 8.5 4 12 2zm0 6.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM10 19h4l-2 3-2-3z"/>',
+  bolt:'<path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.5L13.5 2z"/>',
+  drop:'<path d="M12 2.5S5 10 5 15a7 7 0 0 0 14 0c0-5-7-12.5-7-12.5z"/>',
+  chart:'<path d="M3 17.5 9 11.5l4 4 6.5-7.5L21.5 10V4h-6l2 2-4.5 5.5-4-4L1.5 16z"/>',
+  shield:'<path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14-3.6-3.6 1.4-1.4 2.2 2.2 4.8-4.8 1.4 1.4-6.2 6.2z"/>',
+  wave:'<path d="M2 11h2v2H2zm4-4h2v10H6zm4-5h2v20h-2zm4 4h2v12h-2zm4 3h2v6h-2z"/>',
+  up:'<path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 4.5L7 11.5l1.4 1.4 2.6-2.6V17h2v-6.7l2.6 2.6 1.4-1.4-5-5z"/>',
+  down:'<path d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zm0-4.5 5-5-1.4-1.4-2.6 2.6V7h-2v6.7l-2.6-2.6L7 12.5l5 5z"/>',
+  pencil:'<path d="M3 17.2V21h3.8L17.9 9.9l-3.8-3.8L3 17.2zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8L20.7 7z"/>',
+};
+const STRATEGIES = [
+  {id:'fresh', group:'A', name:'Fresh Launch Sniper', icon:'rocket', color:'#ff9f0a', risk:5,
+   tag:'Brand-new coins with early money behind them',
+   r:{maxAgeH:6, minLiq:10000, minVol24:50000},
+   idea:'Catch coins in their first six hours, when the biggest moves (both ways) happen. The liquidity and volume floors skip the dead launches nobody is trading.',
+   why:['Nearly every coin that ever went 100× started as a tiny new pair, so this is the dream pitch of most memecoin guides.','Early on, a small amount of buying moves the price a lot.'],
+   catch:['The first hours are also when most rugs and dev dumps happen.','Sniper bots buy in the first seconds. By the time a person sees a coin on a screener, the earliest buyers are often selling to them.','Volume on brand-new pairs is the easiest thing to fake with wash trading.'],
+   checks:['rugcheck.xyz: mint authority revoked, liquidity burned or locked.','Top 10 holders own well under 30% of supply.','The dev wallet isn\'t sitting on a big bag.'],
+   src:'DEXTools screener setup guide and the madeonsol Solana DEX Screener guide (Solana, under 6h, $10K+ liquidity, $50K+ 24h volume).'},
+  {id:'degen', group:'A', name:'"Very Degen" Tier', icon:'bolt', color:'#ff453a', risk:5,
+   tag:'Young coins with just enough activity to trade',
+   r:{minLiq:10000, minMcap:100000, maxAgeH:48, minTx1h:30},
+   idea:'The lowest tier from a DEXTools playbook: up to two days old, with a trade-count floor so one-whale coins get filtered out.',
+   why:['The 30-trades-an-hour rule removes coins where a single buy made the chart look alive.','A wider 48-hour window gives more hits than the sniper.'],
+   catch:['30 trades an hour is easy for one person with a few wallets to fake.','$100K on Solana is tiny. One seller can cut the price in half.'],
+   checks:['Scroll the trades list on DEX Screener: lots of same-size buys a few seconds apart is a bot.','Everything on the Sniper checklist.'],
+   src:'DEXTools tiered screener playbook ("Very Degen": $10K liquidity, $100K FDV, 0–48h, 30 trades in 1h).'},
+  {id:'healthy', group:'A', name:'10% Liquidity Rule', icon:'drop', color:'#0a84ff', risk:3,
+   tag:'Deep pool compared to market cap, really trading',
+   r:{minLiq:20000, minLiqPct:10, minVolPct:30},
+   idea:'Only keep coins where the liquidity pool is worth at least 10% of the market cap, and where the last day\'s volume is at least 30% of the market cap.',
+   why:['A deep pool means you can sell without crashing the price. A $10M coin with $100K liquidity is mostly paper value.','Volume that high compared to size means people are actually trading it, not just holding a dead chart.'],
+   catch:['A deep pool doesn\'t stop a dev from pulling it if it isn\'t locked.','These ratios say a coin is tradable, not which way it will go.'],
+   checks:['Liquidity burned or locked on rugcheck.xyz.','Slippage test from the guides: if a $500 buy would move the price more than 2–3%, it\'s too thin.'],
+   src:'DEXTools guides (10% liquidity/market cap rule), plus the volume/market cap check from several screener tutorials.'},
+  {id:'steady', group:'A', name:'Steadier Memes', icon:'shield', color:'#40c8e0', risk:2,
+   tag:'Survivors: a day old, $1M+, deep liquidity',
+   r:{minAgeH:24, minMcap:1000000, minLiq:100000, minLiqPct:10},
+   idea:'Only memes that survived their first day and grew to real size. Built from the guides\' more established tiers.',
+   why:['Most rugs happen in the first hours, so survivors have more real holders and deeper pools.','Price moves are smaller and charts are easier to read.'],
+   catch:['Fewer hits and smaller moves. This isn\'t where 100× coins come from.','Established memecoins still drop 50–90%. Survival so far doesn\'t mean safe.'],
+   checks:['Holder spread on Solscan or Birdeye.','Whether the story or community behind it is still active.'],
+   src:'Higher tiers of the DEXTools screener playbook (bigger liquidity and FDV floors, longer age windows).'},
+  {id:'momo', group:'B', name:'Momentum Runner', icon:'chart', color:'#30d158', risk:4,
+   tag:'Up big this hour with buyers in control',
+   r:{minChg1h:20, minBuyPct:55, minLiq:50000, minVol1h:20000},
+   idea:'Ride what\'s already moving: 20%+ up this hour, most trades are buys, and enough liquidity to get out.',
+   why:['Trend following is one of the oldest ideas in trading, and memecoins trend hard.','You only act once the market has shown interest.'],
+   catch:['+20% in an hour is often the top. Memecoins reverse violently.','You\'re often buying from early holders taking profit.','Buy share counts trades, not dollars. 200 tiny buys and one huge sell still looks like "buyers in control".'],
+   checks:['Is it sitting at its all-time high on the chart?','Is one wallet doing most of the buying?'],
+   src:'A common trend-following idea. No single guide and no tested track record.'},
+  {id:'spike', group:'B', name:'Volume Spike', icon:'wave', color:'#bf5af2', risk:4,
+   tag:'This hour\'s volume is 3× a normal hour',
+   r:{minVolSpike:3, minLiq:25000, minAgeH:2},
+   idea:'Flag coins where the last hour\'s volume is at least three times their average hour over the past day. Something just happened.',
+   why:['Volume often moves before price. A sudden surge means new attention: a tweet, a listing, a whale.','It catches coins waking up, not just brand-new ones.'],
+   catch:['Volume counts sells too. A spike can be a dump, so look at the 1h change.','Easy to fake with volume bots, which are sold openly.'],
+   checks:['Which way is price going with the volume?','Is there real news or chatter, or just trades?'],
+   src:'A common trader rule of thumb. No single guide and no tested track record.'},
+  {id:'pressure', group:'B', name:'Buy Pressure', icon:'up', color:'#5e5ce6', risk:3,
+   tag:'Lots of buying, price hasn\'t ripped yet',
+   r:{minBuyPct:60, minTx1h:100, minLiq:20000, minChg1h:0, maxChg1h:30},
+   idea:'At least 100 trades this hour, 60%+ of them buys, but the price is only up 0–30%. The aim is to catch buying before the big move instead of chasing it.',
+   why:['Tries to avoid buying the top, which is the main problem with Momentum.'],
+   catch:['Buy count isn\'t buy dollars. Bots split buys into many small ones to fake demand.','Steady buying with a flat price can mean a big holder is selling into it.'],
+   checks:['Compare buy and sell volume in dollars on the DEX Screener pair page.','Holder count going up over the day.'],
+   src:'A common trader rule of thumb. No single guide and no tested track record.'},
+  {id:'dip', group:'B', name:'Survivor Dip', icon:'down', color:'#ff375f', risk:4,
+   tag:'Older, real-sized coins down 20%+ today',
+   r:{minAgeH:72, minMcap:500000, maxChg24:-20, minLiq:50000, minLiqPct:8},
+   idea:'Buy-the-dip, but only on coins that are 3+ days old with real size and liquidity.',
+   why:['A coin that already survived is less likely to be a fresh rug.','Sharp drops in hyped coins sometimes bounce.'],
+   catch:['Falling knife: a 20% drop is often the start of a 90% drop, especially when the dev or a whale is exiting.','Nothing guarantees a bounce.'],
+   checks:['Why is it down? Dev selling, a hack or a dead community mean stay away.','Big wallets leaving (holder list).'],
+   src:'A common trader rule of thumb. No single guide and no tested track record.'},
+  {id:'custom', group:'C', name:'My Own Rules', icon:'pencil', color:'#8e8e93', risk:0,
+   tag:'Start blank and set every number yourself', r:{},
+   idea:'A blank strategy. Go to Filters and type your own numbers.',
+   why:['Good for testing your own idea.'], catch:['Tweaking numbers until today\'s list looks good is overfitting, the same trap as in backtesting. Pick the rules first, then log the hits.'],
+   checks:['Write your rules down before you look at the results.'], src:'You.'},
+];
+
+// ---------- State ----------
+let presetId = store.get('preset','fresh'); if (!STRATEGIES.some(s=>s.id===presetId)) presetId='fresh';
+let edits = store.get('edits',{});
+let log = store.get('log',[]);
+let pairs = [], byPair = {}, tab = 'hits', seg = 'pass', query = '', sort = store.get('sort','vol24');
+let every = +store.get('auto',{every:2}).every || 2;
+const strat = id => STRATEGIES.find(s=>s.id===(id||presetId));
+const thresholds = id => { id=id||presetId; return {...strat(id).r, ...(edits[id]||{})}; };
+const active = t => RULES.filter(r=>t[r.k]!=null && t[r.k]!=='');
+const fails = (p,t) => active(t).filter(r=>{ const v=r.get(p); return v==null || (r.min ? v < +t[r.k] : v > +t[r.k]); });
+const riskDots = n => `<span class="risk" aria-label="Risk ${n} of 5">${[1,2,3,4,5].map(i=>`<i style="${i<=n?`background:${n>=5?'var(--red)':n>=4?'var(--orange)':n>=3?'var(--yellow)':'var(--green)'}`:''}"></i>`).join('')}</span>`;
+const tile = (s,xl) => `<span class="tile${xl?' xl':''}" style="background:linear-gradient(160deg,${s.color},color-mix(in srgb,${s.color} 70%,#000))"><svg viewBox="0 0 24 24" fill="currentColor">${I[s.icon]}</svg></span>`;
+const chev = `<svg class="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5 7.5 7.5l-6 6"/></svg>`;
+
+// Raw API pair -> the numbers the rules use
+function shape(x){
+  const mcap = +(x.marketCap ?? x.fdv) || null, liq = +x.liquidity?.usd || 0;
+  const b = x.txns?.h1?.buys||0, s = x.txns?.h1?.sells||0, v24 = +x.volume?.h24||0, v1 = +x.volume?.h1||0;
+  return {
+    pair:String(x.pairAddress||''), token:String(x.baseToken?.address||''),
+    sym:clean(x.baseToken?.symbol)||'?', name:clean(x.baseToken?.name), dex:clean(x.dexId),
+    price:+x.priceUsd||null, liq, mcap, vol24:v24, vol1h:v1,
+    chg1h:+x.priceChange?.h1||0, chg24:+x.priceChange?.h24||0, chg5m:+x.priceChange?.m5||0,
+    buys:b, sells:s, tx1h:b+s, buyPct:b+s ? b/(b+s)*100 : 0,
+    ageH:x.pairCreatedAt ? (Date.now()-x.pairCreatedAt)/36e5 : null,
+    liqPct:mcap ? liq/mcap*100 : 0, volPct:mcap ? v24/mcap*100 : 0,
+    spike:v24 && x.pairCreatedAt ? v1/(v24/Math.min(24,Math.max(1,(Date.now()-x.pairCreatedAt)/36e5))) : 0, // vs its average hour so far (young pairs use their real age)
+  };
+}
+
+// ---------- Rendering ----------
+function coinRow(p, fail){
+  return `<button class="cell" data-act="coin" data-pair="${esc(p.pair)}">${avatar(p)}
+    <span class="grow"><div class="sym">${esc(p.sym)}</div><div class="sub">${fail?`<span class="warnline">Missed: ${esc(fail)}</span>`:`${money(p.mcap)} mcap · ${money(p.liq)} liq · ${age(p.ageH)}`}</div></span>
+    <span class="px"><div class="p">${price(p.price)}</div>${badge(p.chg1h)}</span></button>`;
+}
+const sorters = {vol24:(a,b)=>b.vol24-a.vol24, chg1h:(a,b)=>b.chg1h-a.chg1h, liq:(a,b)=>b.liq-a.liq, new:(a,b)=>(a.ageH??1e9)-(b.ageH??1e9)};
+
+function renderHits(){
+  const s = strat(), t = thresholds();
+  const scored = pairs.map(p=>({p, f:fails(p,t)}));
+  const pass = scored.filter(x=>!x.f.length), near = scored.filter(x=>x.f.length===1);
+  $('count').textContent = pairs.length ? pass.length : '–';
+  if (pairs.length) $('ofN').textContent = `of ${pairs.length} coins pass`;
+  const chip = $('stratChip'); chip.children[0].style.background = s.color; chip.children[1].textContent = s.name;
+  const q = query.toLowerCase();
+  let list = (seg==='pass'?pass:near).filter(x=>!q || x.p.sym.toLowerCase().includes(q) || x.p.name.toLowerCase().includes(q));
+  list.sort((a,b)=>sorters[sort](a.p,b.p));
+  const shown = seg==='near' ? list.slice(0,25) : list;
+  $('coinList').style.display = '';
+  $('coinList').innerHTML = !pairs.length ? `<div class="empty">Loading…</div>`
+    : shown.length ? shown.map(x=>coinRow(x.p, seg==='near' && x.f[0].label)).join('')
+    : `<div class="empty"><svg viewBox="0 0 24 24" fill="currentColor">${I.shield}</svg><b>${q?'No matches':'Nothing passes right now'}</b>${q?'Try another name.':seg==='pass'?'That\'s normal for strict rules. Check the Almost tab or try again in a few minutes.':'No coins missed by just one rule.'}</div>`;
+  $('listFtr').textContent = seg==='near' ? 'Coins that failed exactly one rule, and which one.' : shown.length ? 'Tap a coin for full stats and which rules it passed.' : '';
+  $('rulesHdr').innerHTML = `Rules · <span style="color:var(--label)">${pass.length} passing</span>`;
+}
+
+function renderStrats(){
+  const row = s => `<button class="cell" data-act="strat" data-id="${s.id}">${tile(s)}
+    <span class="grow"><div class="sym" style="font-weight:400">${esc(s.name)}</div><div class="sub">${s.risk?riskDots(s.risk)+'&nbsp; ':''}${esc(s.tag)}</div></span>
+    ${s.id===presetId?`<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg>`:''}${chev}</button>`;
+  for (const g of 'ABC') $('stratList'+g).innerHTML = STRATEGIES.filter(s=>s.group===g).map(row).join('');
+}
+
+function renderFilters(){
+  const s = strat(), t = thresholds();
+  $('filterStrat').innerHTML = `${tile(s)}<span class="grow"><div class="sym" style="font-weight:400">${esc(s.name)}</div><div class="sub">Active strategy</div></span><span class="val">Change</span>${chev}`;
+  $('rules').innerHTML = RULES.map(r=>`<label class="cell" for="r_${r.k}"><span class="grow sym" style="font-weight:400">${r.label}</span><input class="num" id="r_${r.k}" data-k="${r.k}" type="number" inputmode="decimal" value="${t[r.k]??''}" placeholder="Off"><span class="val" style="width:14px">${r.unit==='#'?'':r.unit}</span></label>`).join('');
+  $('everyLbl').textContent = every;
+}
+
+function renderLog(){
+  const checked = log.filter(h=>h.now!=null && h.price);
+  const chg = h => (h.now/h.price-1)*100;
+  const avg = checked.length ? checked.reduce((a,h)=>a+chg(h),0)/checked.length : null;
+  const ups = checked.filter(h=>chg(h)>0).length;
+  $('logSum').innerHTML = `<div class="stat"><div class="k">Logged</div><div class="v">${log.length}</div></div>
+    <div class="stat"><div class="k">Avg change</div><div class="v">${avg==null?'–':pctTxt(avg)}</div></div>
+    <div class="stat"><div class="k">Went up</div><div class="v">${checked.length?`${ups}/${checked.length}`:'–'}</div></div>`;
+  $('logList').innerHTML = log.length ? log.slice().reverse().map(h=>{
+    const url = pairLink(h);
+    return `<a class="cell tap" ${url?`href="${url}" target="_blank" rel="noopener noreferrer"`:''} style="color:inherit">${avatar(h)}
+      <span class="grow"><div class="sym">${esc(h.sym)}</div><div class="sub">${esc(h.strategy)} · ${esc(new Date(h.at).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</div></span>
+      <span class="px"><div class="p" style="color:var(--label2)">${price(h.price)} → ${h.gone?'gone':h.now==null?'?':price(h.now)}</div>${h.now==null?badge(null):h.gone?`<span class="badge b-dn">Gone</span>`:badge(chg(h))}</span></a>`;
+  }).join('') : `<div class="empty"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 5v6l5 3 1-1.7-4-2.4V7h-2z"/></svg><b>No hits logged</b>Open a coin that passes and tap Add to Hit Log, then check back in a few days.</div>`;
+}
+
+const TITLES = {hits:'The Trenches', strats:'Strategies', filters:'Filters', log:'Hit Log'};
+function setTab(t){
+  tab = t;
+  for (const b of $('tabbar').children) b.setAttribute('aria-selected', b.dataset.tab===t);
+  for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id==='v-'+t);
+  $('largeTitle').textContent = $('smallTitle').textContent = TITLES[t];
+  if (t==='strats') renderStrats(); if (t==='filters') renderFilters(); if (t==='log') renderLog();
+  window.scrollTo({top:0});
+}
+function setSeg(v){
+  seg = v; const btns = [...$('seg').querySelectorAll('button')]; const i = btns.findIndex(b=>b.dataset.seg===v);
+  const th = $('seg').querySelector('.thumb'); th.style.width = `calc(${100/btns.length}% - ${6/btns.length}px)`; th.style.transform = `translateX(${i*100}%)`;
+  btns.forEach(b=>{ b.setAttribute('aria-selected', b.dataset.seg===v); b.style.color = b.dataset.seg===v ? 'var(--label)' : 'var(--label2)'; });
+  renderHits();
+}
+
+// ---------- Sheets ----------
+function openSheet(html){ $('sheetBody').innerHTML = html; $('sheetBody').scrollTop = 0; $('sheet').classList.add('on'); $('dim').classList.add('on'); }
+function closeAll(){ $('sheet').classList.remove('on'); $('action').classList.remove('on'); $('dim').classList.remove('on'); }
+let toastT; function toast(msg){ $('toastTxt').textContent = msg; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>$('toast').classList.remove('on'), 2200); }
+
+function coinSheet(p){
+  const t = thresholds(), rules = active(t), f = new Set(fails(p,t).map(r=>r.k)), url = pairLink(p);
+  const stat = (k,v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  openSheet(`<div style="display:flex;gap:14px;align-items:center;margin-top:10px">${avatar(p).replace('style="','style="width:60px;height:60px;font-size:20px;')}
+      <div><h2 style="margin:0">${esc(p.sym)}</h2><p>${esc(p.name)} · ${esc(p.dex)}</p></div></div>
+    <div style="margin:18px 0 4px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:38px;font-weight:700;letter-spacing:-.5px">${price(p.price)}</span><span style="font-size:17px">${pctTxt(p.chg1h)} <span style="color:var(--label2)">1h</span></span></div>
+    <div class="stats" style="margin-top:14px">
+      ${stat('Market cap',money(p.mcap))}${stat('Liquidity',money(p.liq))}
+      ${stat('24h volume',money(p.vol24))}${stat('1h volume',money(p.vol1h))}
+      ${stat('5m / 24h',`${pctTxt(p.chg5m)} <span style="color:var(--label3)">/</span> ${pctTxt(p.chg24)}`)}${stat('Pair age',age(p.ageH))}
+      ${stat('Trades 1h',`${p.buys} <span class="up" style="font-size:14px">buys</span> ${p.sells} <span class="dn" style="font-size:14px">sells</span>`)}${stat('Volume spike',p.spike?p.spike.toFixed(1)+'×':'–')}
+      ${stat('Liquidity / mcap',p.mcap?p.liqPct.toFixed(1)+'%':'–')}${stat('Volume / mcap',p.mcap?p.volPct.toFixed(0)+'%':'–')}
+    </div>
+    <div class="rc" id="rcBox" data-token="${esc(p.token)}"><div class="head"><div class="seal" style="background:var(--fill)"></div><div class="grow"><div class="verdict">RugCheck</div><div class="sub">Checking the token contract…</div></div></div><div class="shimmer"></div><div class="shimmer" style="width:70%"></div></div>
+    <h3>${esc(strat().name)} rules</h3>
+    <div class="list" style="background:rgba(255,255,255,.06)">${rules.length ? rules.map(r=>`<div class="cell rulerow">${f.has(r.k)
+      ?'<svg viewBox="0 0 24 24" fill="var(--red)"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm3.5 5-3.5 3.6L8.5 7 7 8.5l3.6 3.5L7 15.5 8.5 17l3.5-3.6 3.5 3.6 1.5-1.5-3.6-3.5L17 8.5 15.5 7z"/></svg>'
+      :'<svg viewBox="0 0 24 24" fill="var(--green)"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.2 13.6 6.3-6.3-1.4-1.4-4.9 4.9-2.3-2.3-1.4 1.4 3.7 3.7z"/></svg>'}<span style="font-size:15px">${esc(r.say(t[r.k]))}</span></div>`).join('') : '<div class="cell" style="color:var(--label2)">No rules set.</div>'}</div>
+    <div style="display:grid;gap:10px;margin-top:22px">
+      ${url?`<a class="btn btn-fill" href="${url}" target="_blank" rel="noopener noreferrer">Open on DEX Screener</a>`:''}
+      <button class="btn btn-tint" data-act="logcoin" data-pair="${esc(p.pair)}">Add to Hit Log</button>
+      ${safeAddr(p.token)?`<a class="btn btn-tint" style="background:var(--fill2);color:var(--label)" href="https://rugcheck.xyz/tokens/${p.token}" target="_blank" rel="noopener noreferrer">Check on RugCheck</a>`:''}
+    </div>
+    <p style="font-size:13px;margin-top:16px;text-align:center">Names and numbers come straight from DEX Screener and can be faked. This is not advice.</p>`);
+  rugBox(p.token);
+}
+
+// ---------- RugCheck (free public API, rugcheck.xyz) ----------
+const rugCache = {};
+async function rugReport(token){
+  if (rugCache[token] && Date.now()-rugCache[token].t < 5*60000) return rugCache[token].d;
+  const r = await fetch(`https://api.rugcheck.xyz/v1/tokens/${token}/report`);
+  if (!r.ok) throw new Error(r.status===429 ? 'RugCheck is rate limiting, try again in a minute' : r.status===404 ? 'RugCheck has no report for this token yet' : `RugCheck error ${r.status}`);
+  const d = await r.json(); rugCache[token] = {t:Date.now(), d}; return d;
+}
+// Turn the report into simple checks. Thresholds here are common rules of thumb, not RugCheck's own verdict.
+function rugVerdict(d){
+  const known = d.knownAccounts || {};
+  const isPool = h => ['AMM','LOCKER'].includes((known[h.owner]||known[h.address]||{}).type);
+  const holders = (d.topHolders||[]).filter(h=>!isPool(h));
+  const top10 = holders.slice(0,10).reduce((a,h)=>a+(+h.pct||0),0);
+  const lp = Math.max(0, ...(d.markets||[]).map(m=>+m.lp?.lpLockedPct||0));
+  const supply = +d.token?.supply||0, dev = supply ? (+d.creatorBalance||0)/supply*100 : null;
+  const risks = (d.risks||[]).map(r=>({name:clean(r.name).slice(0,40), level:r.level==='danger'?'danger':r.level==='warn'?'warn':'info', value:String(r.value??'').replace(/[^\w .%$,-]/g,'').slice(0,30)}));
+  const checks = [
+    {label:'Mint authority', good:!d.mintAuthority, txt:d.mintAuthority?'Active: dev can print more':'Revoked', hard:true},
+    {label:'Freeze authority', good:!d.freezeAuthority, txt:d.freezeAuthority?'Active: dev can freeze wallets':'Revoked', hard:true},
+    {label:'Liquidity locked', good:lp>=90, warn:lp>=50&&lp<90, txt:(d.markets||[]).length?lp.toFixed(0)+'%':'Unknown'},
+    {label:'Top 10 holders', good:top10<30, warn:top10>=30&&top10<50, txt:top10.toFixed(1)+'%'},
+    {label:'Creator holds', good:dev==null||dev<5, warn:dev!=null&&dev>=5&&dev<15, txt:dev==null?'Unknown':dev.toFixed(1)+'%'},
+    {label:'Insider wallets', good:!(d.graphInsidersDetected>0), warn:d.graphInsidersDetected>0, txt:d.graphInsidersDetected>0?d.graphInsidersDetected+' detected':'None detected'},
+  ];
+  let level = 'pass';
+  if (d.rugged || risks.some(r=>r.level==='danger') || checks.some(c=>c.hard&&!c.good) || checks.some(c=>!c.good&&!c.warn)) level = 'fail';
+  else if (risks.some(r=>r.level==='warn') || checks.some(c=>!c.good)) level = 'caution';
+  return {level, checks, risks, holders:d.totalHolders, score:d.score_normalised, rugged:!!d.rugged};
+}
+async function rugBox(token){
+  const box = () => { const b = $('rcBox'); return b && b.dataset.token===token ? b : null; };
+  if (!safeAddr(token)) { if (box()) box().innerHTML = '<div class="sub">No token address to check.</div>'; return; }
+  try {
+    const v = rugVerdict(await rugReport(token));
+    const b = box(); if (!b) return;
+    const L = {pass:['Passes RugCheck','var(--green)','M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14-3.6-3.6 1.4-1.4 2.2 2.2 4.8-4.8 1.4 1.4-6.2 6.2z','No major red flags found.'],
+      caution:['Use Caution','var(--orange)','M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z','Some warning signs. Read them below.'],
+      fail:['Fails RugCheck','var(--red)','M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm3.5 5-3.5 3.6L8.5 7 7 8.5l3.6 3.5L7 15.5 8.5 17l3.5-3.6 3.5 3.6 1.5-1.5-3.6-3.5L17 8.5 15.5 7z',v.rugged?'RugCheck marks this token as RUGGED.':'Serious red flags. Most people would skip this one.']}[v.level];
+    b.innerHTML = `<div class="head"><div class="seal" style="background:${L[1]}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="${L[2]}"/></svg></div>
+      <div class="grow"><div class="verdict" style="color:${L[1]}">${L[0]}</div><div class="sub" style="white-space:normal">${L[3]}</div></div></div>
+      <div class="rows">${v.checks.map(c=>`<div class="cell"><span class="grow">${c.label}</span><span class="${c.good?'ok':c.warn?'meh':'bad'}">${esc(c.txt)}</span></div>`).join('')}
+        <div class="cell"><span class="grow">Holders</span><span class="val">${v.holders!=null?esc(Number(v.holders).toLocaleString()):'–'}</span></div>
+        <div class="cell"><span class="grow">Risk score</span><span class="val">${v.score!=null?esc(v.score):'–'} · lower is safer</span></div></div>
+      ${v.risks.length?`<div class="rk">${v.risks.map(r=>`<div><span class="${r.level==='danger'?'bad':r.level==='warn'?'meh':'val'}">●</span> ${esc(r.name)}${r.value?` <span style="color:var(--label3)">${esc(r.value)}</span>`:''}</div>`).join('')}</div>`:''}
+      <div class="rk" style="font-size:12px;color:var(--label3)">Automatic checks can be wrong or out of date. A pass doesn't mean safe, it means no obvious trap. Top 10 leaves out liquidity pools.</div>`;
+  } catch(e){
+    const b = box(); if (b) b.innerHTML = `<div class="head"><div class="seal" style="background:var(--fill)"></div><div class="grow"><div class="verdict">RugCheck</div><div class="sub" style="white-space:normal">${esc(e.message||'Could not reach RugCheck')}</div></div></div>`;
+  }
+}
+
+function stratSheet(s){
+  const t = thresholds(s.id), n = pairs.filter(p=>!fails(p,t).length).length, isOn = s.id===presetId;
+  const li = a => `<ul class="bul">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  openSheet(`<div style="text-align:center;margin-top:16px">${tile(s,true)}<h2 style="margin-top:12px">${esc(s.name)}</h2>
+      <p>${esc(s.tag)}</p>
+      ${s.risk?`<div style="margin-top:10px;display:flex;gap:8px;justify-content:center;align-items:center;font-size:14px;color:var(--label2)">Risk ${riskDots(s.risk)}</div>`:''}
+      ${pairs.length?`<div class="chip" style="margin-top:14px"><span class="dot" style="background:${n?'var(--green)':'var(--gray)'}"></span>${n} coin${n===1?'':'s'} pass right now</div>`:''}</div>
+    <h3>The idea</h3><p>${esc(s.idea)}</p>
+    <h3>Rules</h3><div class="list" style="background:rgba(255,255,255,.06)">${active(t).length?active(t).map(r=>`<div class="cell" style="font-size:15px">${esc(r.say(t[r.k]))}</div>`).join(''):'<div class="cell" style="color:var(--label2)">None yet. Set them in Filters.</div>'}</div>
+    <h3>Why people like it</h3>${li(s.why)}
+    <h3>The catch</h3>${li(s.catch)}
+    <h3>Check before trusting a hit</h3>${li(s.checks)}
+    <h3>Where it's from</h3><p>${esc(s.src)}</p>
+    <div style="margin-top:24px;display:grid;gap:10px">
+      <button class="btn ${isOn?'btn-tint':'btn-fill'}" data-act="use" data-id="${s.id}">${isOn?'Currently Active · View Hits':'Use This Strategy'}</button>
+      <button class="btn btn-tint" style="background:var(--fill2);color:var(--label)" data-act="tweak" data-id="${s.id}">Tweak the Numbers</button>
+    </div>`);
+}
+
+// ---------- Data ----------
+async function getJSON(path){
+  const r = await fetch(API+path);
+  if (!r.ok) throw new Error(r.status===429 ? 'Too many requests. Wait a minute.' : `DEX Screener error ${r.status}`);
+  return r.json();
+}
+let loading = false;
+async function load(){
+  if (loading) return; loading = true;
+  $('refresh').classList.add('spin'); $('status').textContent = 'Refreshing…';
+  try {
+    const lists = await Promise.allSettled(['/token-profiles/latest/v1','/token-boosts/latest/v1','/token-boosts/top/v1'].map(getJSON));
+    const addrs = [...new Set(lists.flatMap(l=>l.status==='fulfilled'&&Array.isArray(l.value)?l.value:[]).filter(x=>x.chainId===CHAIN&&safeAddr(x.tokenAddress)).map(x=>x.tokenAddress))];
+    if (!addrs.length) throw new Error('No Solana tokens came back');
+    const chunks = []; for (let i=0;i<addrs.length;i+=30) chunks.push(addrs.slice(i,i+30));
+    const res = await Promise.allSettled(chunks.map(c=>getJSON(`/tokens/v1/${CHAIN}/${c.join(',')}`)));
+    const best = {};
+    for (const r of res) if (r.status==='fulfilled'&&Array.isArray(r.value)) for (const x of r.value){
+      if (x.chainId!==CHAIN) continue; const p = shape(x);
+      if (safeAddr(p.pair) && (!best[p.token] || p.liq>best[p.token].liq)) best[p.token] = p;
+    }
+    pairs = Object.values(best); byPair = Object.fromEntries(pairs.map(p=>[p.pair,p]));
+    $('status').textContent = `Live · updated ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`;
+    $('liveDot').style.background = 'var(--green)';
+  } catch(e){
+    $('status').textContent = e.message; $('liveDot').style.background = 'var(--red)';
+  }
+  loading = false; $('refresh').classList.remove('spin'); renderHits();
+}
+
+function addToLog(p){
+  if (!p.price) return toast('No price to log');
+  const name = strat().name, at = Date.now();
+  if (log.some(h=>h.pair===p.pair && h.strategy===name && at-h.at<864e5)) return toast('Already logged today');
+  log.push({pair:p.pair, token:p.token, sym:p.sym, strategy:name, at, price:p.price, now:null});
+  store.set('log',log); toast(`${p.sym} added to Hit Log`);
+}
+async function checkLog(){
+  const tokens = [...new Set(log.map(h=>h.token).filter(safeAddr))];
+  if (!tokens.length) return toast('Nothing to check');
+  $('checkLog').textContent = 'Checking…';
+  const prices = {}; let ok = false;
+  for (let i=0;i<tokens.length;i+=30){
+    try { const r = await getJSON(`/tokens/v1/${CHAIN}/${tokens.slice(i,i+30).join(',')}`); ok = true;
+      for (const x of r) if (x.pairAddress) prices[x.pairAddress] = +x.priceUsd; } catch {}
+  }
+  if (ok) for (const h of log){ if (h.pair in prices){ h.now = prices[h.pair]; h.gone = false; } else { h.gone = true; h.now = 0; } }
+  store.set('log',log); renderLog();
+  $('checkLog').innerHTML = $('checkLog').dataset.html;
+  toast(ok ? 'Prices updated' : 'Couldn\'t reach DEX Screener');
+}
+
+// ---------- Events ----------
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  if (a==='tab'){ closeAll(); setTab(el.dataset.tab); }
+  else if (a==='coin'){ const p = byPair[el.dataset.pair]; if (p) coinSheet(p); }
+  else if (a==='strat') stratSheet(strat(el.dataset.id));
+  else if (a==='use'){ presetId = el.dataset.id; store.set('preset',presetId); closeAll(); renderStrats(); setTab('hits'); renderHits(); toast(`Using ${strat().name}`); }
+  else if (a==='tweak'){ presetId = el.dataset.id; store.set('preset',presetId); closeAll(); setTab('filters'); renderHits(); }
+  else if (a==='logcoin'){ const p = byPair[el.dataset.pair]; if (p) addToLog(p); }
+  else if (a==='close') closeAll();
+  else if (a==='closeAction'){ $('action').classList.remove('on'); $('dim').classList.remove('on'); }
+  else if (a==='int-'||a==='int+'){ every = Math.min(30, Math.max(1, every + (a==='int+'?1:-1))); $('everyLbl').textContent = every; schedule(); }
+});
+$('dim').addEventListener('click', closeAll);
+addEventListener('keydown', e=>{ if (e.key==='Escape') closeAll(); });
+$('seg').addEventListener('click', e=>{ const b = e.target.closest('[data-seg]'); if (b) setSeg(b.dataset.seg); });
+$('q').addEventListener('input', e=>{ query = e.target.value.trim(); renderHits(); });
+$('sort').value = sort; $('sortLbl').textContent = $('sort').selectedOptions[0].textContent;
+$('sort').addEventListener('change', e=>{ sort = e.target.value; store.set('sort',sort); $('sortLbl').textContent = e.target.selectedOptions[0].textContent; renderHits(); });
+$('rules').addEventListener('input', e=>{
+  const k = e.target.dataset.k; if (!k) return;
+  edits[presetId] = {...(edits[presetId]||{}), [k]: e.target.value==='' ? '' : +e.target.value};
+  store.set('edits',edits); renderHits();
+});
+$('reset').addEventListener('click', ()=>{ delete edits[presetId]; store.set('edits',edits); renderFilters(); renderHits(); toast('Back to defaults'); });
+$('refresh').addEventListener('click', load);
+$('checkLog').dataset.html = $('checkLog').innerHTML;
+$('checkLog').addEventListener('click', checkLog);
+$('clearLog').addEventListener('click', ()=>{ if (!log.length) return toast('Log is already empty'); $('action').classList.add('on'); $('dim').classList.add('on'); });
+$('confirmClear').addEventListener('click', ()=>{ log = []; store.set('log',log); renderLog(); closeAll(); toast('Log cleared'); });
+addEventListener('scroll', ()=>$('nav').classList.toggle('scrolled', scrollY>40), {passive:true});
+
+let timer;
+function schedule(){
+  clearInterval(timer);
+  if ($('auto').checked) timer = setInterval(load, every*60000);
+  store.set('auto',{on:$('auto').checked, every});
+}
+$('auto').checked = !!store.get('auto',{on:false}).on;
+$('auto').addEventListener('change', schedule); schedule();
+
+setSeg('pass'); load();
+}
+</script>
+</body>
+</html>
