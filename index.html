@@ -781,7 +781,7 @@ async function checkLog(){
 
 // ---------- Background data (forward test + alert log) ----------
 // Written by the GitHub checker to the repo's "data" branch. Public coin data only.
-const DATA_URL = 'https://raw.githubusercontent.com/petarkasalo/the-trenches/data/';
+const DATA_URL = 'https://raw.githubusercontent.com/petarkasalo/the-trenches/refs/heads/data/';
 let bg = {fwd:null, alerts:null, at:0, err:''}, alertCfg = null;
 async function loadBg(force){
   if (!force && Date.now()-bg.at < 60000) return;
@@ -834,11 +834,11 @@ function renderScore(){
   const rows = STRATEGIES.filter(s=>recs.some(r=>r.s===s.id) || active(s.r).length).map(s=>{
     const st = statsFor(recs.filter(r=>r.s===s.id), k);
     const early = st.n < 30;
-    const right = !st.n ? `<span class="badge b-0" style="min-width:64px">${st.pending?'Waiting':'–'}</span>`
-      : `<span class="badge ${early?'b-0':st.med>0?'b-up':'b-dn'}">${pctFmt(st.med)}</span><div class="sub" style="text-align:right">median</div>`;
-    const sub = st.n ? `${st.n} hit${st.n===1?'':'s'} · ${Math.round(st.win)}% won · ${Math.round(st.zero)}% went to ~0${early?' · too early':''}`
-      : st.pending ? `${st.pending} waiting for the ${HOR[k]} mark` : 'No hits yet';
-    return `<button class="cell" data-act="score" data-id="${s.id}">${tile(s)}<span class="grow"><div class="symrow"><span class="sym" style="font-weight:400">${esc(s.name)}</span>${stag(s)}</div><div class="sub">${sub}</div></span><span class="px">${right}</span>${chev}</button>`;
+    const right = !st.n ? `<span class="sub">${st.pending?'Waiting':'–'}</span>`
+      : `<span class="badge ${early?'b-0':st.med>0?'b-up':'b-dn'}" style="min-width:0">${pctFmt(st.med)}</span><div class="sub" style="text-align:right">median</div>`;
+    const sub = st.n ? `${st.n} hit${st.n===1?'':'s'} · ${Math.round(st.win)}% won · ${Math.round(st.zero)}% to ~0${early?' · too early':''}`
+      : st.pending ? `${st.pending} hit${st.pending===1?'':'s'} logged` : 'No hits yet';
+    return `<button class="cell" data-act="score" data-id="${s.id}">${tile(s)}<span class="grow"><div class="symrow"><span class="sym" style="font-weight:400">${esc(s.name)}</span>${stag(s)}</div><div class="sub">${sub}</div></span><span class="px">${right}</span></button>`;
   });
   $('scoreList').innerHTML = rows.join('');
 }
