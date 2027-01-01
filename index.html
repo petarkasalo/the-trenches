@@ -152,7 +152,7 @@ button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
 .stat .v{font-size:20px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
 
 /* Tab bar */
-.tabbar{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;padding:5px;border-radius:999px;gap:2px;width:min(420px,calc(100% - 32px))}
+.tabbar{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;padding:5px;border-radius:999px;gap:2px;width:min(480px,calc(100% - 24px))}
 .tabbar button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 4px 6px;border-radius:999px;font-size:10px;font-weight:600;color:var(--label);letter-spacing:.1px;transition:color .2s,background .3s var(--ease)}
 .tabbar svg{width:24px;height:24px}
 .tabbar button[aria-selected=true]{color:var(--blue);background:rgba(255,255,255,.1)}
@@ -206,6 +206,16 @@ button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
 .view{display:none;animation:fade .35s var(--ease)}
 .view.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.aic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+.aic svg{width:18px;height:18px}
+.when{font-size:13px;color:var(--label2);flex:none;text-align:right}
+.hint{border-radius:22px;padding:16px;font-size:15px;color:var(--label2);line-height:1.5}
+.hint ol{margin:8px 0 0;padding-left:20px}.hint li{margin:4px 0}
+.hint b{color:var(--label)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.tbl th{font-weight:500;color:var(--label2);font-size:13px;text-align:right;padding:6px 4px}
+.tbl td{text-align:right;padding:9px 4px;border-top:.5px solid var(--sep)}
+.tbl th:first-child,.tbl td:first-child{text-align:left;color:var(--label2)}
 .logsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .logsum .stat{background:none}
 .logsum .v{font-size:24px}
@@ -273,12 +283,39 @@ button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
     <div class="section"><div class="list glass"><button class="cell" id="reset" style="justify-content:center;color:var(--red)">Reset to Strategy Defaults</button></div></div>
   </section>
 
-  <!-- LOG -->
+  <!-- RESULTS -->
   <section class="view" id="v-log">
-    <div class="logsum glass" style="border-radius:26px;padding:4px" id="logSum"></div>
+    <div class="seg" id="resSeg" data-segbox="res"><span class="thumb"></span><button data-seg2="score">Scorecard</button><button data-seg2="mine">My Picks</button></div>
+
+    <div id="scorePane">
+      <div class="section hero glass" id="scoreHero"></div>
+      <div class="section seg" id="horSeg" data-segbox="hor"><span class="thumb"></span><button data-seg2="h1">1 Hour</button><button data-seg2="d1">1 Day</button><button data-seg2="d7">7 Days</button></div>
+      <div class="section"><div class="list glass" id="scoreList" style="--inset:60px"></div>
+        <div class="ftr">Automatic forward test: the first time a coin passes a strategy, its price is saved, then checked again 1 hour, 1 day and 7 days later. Returns are after about 1% trading fees, with no slippage, so real results would be worse. Under 30 hits is too few to mean anything. The test always uses the standard rules, not your Filters edits, so it stays fair.</div></div>
+    </div>
+
+    <div id="minePane" style="display:none">
+    <div class="section logsum glass" style="border-radius:26px;padding:4px" id="logSum"></div>
     <div class="section row2"><button class="btn btn-fill" id="checkLog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>Check Prices</button><button class="btn btn-red" id="clearLog">Clear Log</button></div>
     <div class="section"><div class="list glass" id="logList"></div>
-      <div class="ftr">Saved on this device only. Prices are compared without fees or slippage, so real results would be worse. A good forward test needs weeks and dozens of hits, not one lucky day.</div></div>
+      <div class="ftr">Coins you added yourself. Saved on this device only. Prices are compared without fees or slippage, so real results would be worse.</div></div>
+    </div>
+  </section>
+
+  <!-- ALERTS -->
+  <section class="view" id="v-alerts">
+    <div class="hero glass" id="alertHero"></div>
+    <details class="section hint glass" id="pushHelp"><summary style="cursor:pointer;color:var(--blue);font-weight:600;list-style:none">Set up phone notifications</summary>
+      <ol>
+        <li>Install the free <b>ntfy</b> app from the App Store.</li>
+        <li>Open it, tap <b>+</b>, and type your private channel name. Claude gave it to you in chat. Keep it to yourself: anyone who has it can read your alerts.</li>
+        <li>Leave "Use another server" off, then tap <b>Subscribe</b>. Done.</li>
+      </ol>
+      <div id="pushRules" style="margin-top:8px"></div>
+    </details>
+    <div class="section seg" id="alSeg" data-segbox="al"><span class="thumb"></span><button data-seg2="all">All</button><button data-seg2="new">New Hits</button><button data-seg2="drop">Dropped</button></div>
+    <div class="section"><div class="list glass" id="alertList"></div>
+      <div class="ftr">Written by the background checker, which runs on GitHub about every 10 minutes, even when your phone and Mac are off. GitHub can run it late, so alerts can be a few minutes behind.</div></div>
   </section>
 </div>
 
@@ -286,7 +323,8 @@ button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
   <button data-act="tab" data-tab="hits" aria-selected="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 1.5c.4 3.1 2.4 4.9 4.1 6.9 1.5 1.8 2.9 3.8 2.9 6.6A8.5 8.5 0 0 1 12 23.5 8.5 8.5 0 0 1 3.5 15c0-3.2 1.7-5.4 3.5-7 .3 1.8 1.1 3 2.4 3.6C9.1 7.6 10.7 4 13.5 1.5zM12 21a3.6 3.6 0 0 0 3.6-3.6c0-2-1.4-3-2.6-4.6-.4 1.5-1.2 2.3-2.4 2.7-.2-.9-.6-1.5-1.2-2A4.7 4.7 0 0 0 8.4 17.4 3.6 3.6 0 0 0 12 21z"/></svg>Trenches</button>
   <button data-act="tab" data-tab="strats" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h10.5A3.5 3.5 0 0 1 19 6.5V21l-4-2.2L11 21l-4-2.2L3 21V5a2 2 0 0 1 2-2zm2 5v2h8V8H7zm0 4v2h6v-2H7z"/></svg>Strategies</button>
   <button data-act="tab" data-tab="filters" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5h9.2a3 3 0 0 1 5.6 0H21v2h-3.2a3 3 0 0 1-5.6 0H3v-2zm0 9h3.2a3 3 0 0 1 5.6 0H21v2h-9.2a3 3 0 0 1-5.6 0H3v-2z"/></svg>Filters</button>
-  <button data-act="tab" data-tab="log" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 5v6l5 3 1-1.7-4-2.4V7h-2z"/></svg>Hit Log</button>
+  <button data-act="tab" data-tab="log" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20h16v2H2V2h2v18zm2-3V10h3v7H6zm5 0V5h3v12h-3zm5 0v-5h3v5h-3z"/></svg>Results</button>
+  <button data-act="tab" data-tab="alerts" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v.5h18V18l-2-2z"/></svg>Alerts</button>
 </nav>
 
 <div class="dim" id="dim"></div>
@@ -565,13 +603,14 @@ function renderLog(){
   }).join('') : `<div class="empty"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 5v6l5 3 1-1.7-4-2.4V7h-2z"/></svg><b>No hits logged</b>Open a coin that passes and tap Add to Hit Log, then check back in a few days.</div>`;
 }
 
-const TITLES = {hits:'The Trenches', strats:'Strategies', filters:'Filters', log:'Hit Log'};
+const TITLES = {hits:'The Trenches', strats:'Strategies', filters:'Filters', log:'Results', alerts:'Alerts'};
 function setTab(t){
   tab = t;
   for (const b of $('tabbar').children) b.setAttribute('aria-selected', b.dataset.tab===t);
   for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id==='v-'+t);
   $('largeTitle').textContent = $('smallTitle').textContent = TITLES[t];
-  if (t==='strats') renderStrats(); if (t==='filters') renderFilters(); if (t==='log') renderLog();
+  if (t==='strats') renderStrats(); if (t==='filters') renderFilters(); if (t==='log') { renderLog(); renderScore(); } if (t==='alerts') renderAlerts();
+  if (t==='log' || t==='alerts') loadBg();
   window.scrollTo({top:0});
 }
 function setSeg(v){
@@ -740,6 +779,114 @@ async function checkLog(){
   toast(ok ? 'Prices updated' : 'Couldn\'t reach DEX Screener');
 }
 
+// ---------- Background data (forward test + alert log) ----------
+// Written by the GitHub checker to the repo's "data" branch. Public coin data only.
+const DATA_URL = 'https://raw.githubusercontent.com/petarkasalo/the-trenches/data/';
+let bg = {fwd:null, alerts:null, at:0, err:''}, alertCfg = null;
+async function loadBg(force){
+  if (!force && Date.now()-bg.at < 60000) return;
+  bg.at = Date.now();
+  try {
+    const [f,a] = await Promise.all(['forward.json','alerts.json'].map(n=>fetch(DATA_URL+n+'?t='+Math.floor(Date.now()/60000)).then(r=>{ if(!r.ok) throw new Error('not ready'); return r.json(); })));
+    bg.fwd = f; bg.alerts = a; bg.err = '';
+  } catch(e){ bg.err = 'The background checker hasn\'t saved any results yet. It starts within about 10 minutes of being switched on.'; }
+  if (tab==='log') renderScore(); if (tab==='alerts') renderAlerts();
+}
+const agoLong = sec => { const m = Math.round((Date.now()/1000-sec)/60); return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'; };
+const bgStatus = d => { if (!d) return `<span class="live" style="background:var(--gray);box-shadow:none"></span><span>${esc(bg.err||'Loading…')}</span>`;
+  const stale = Date.now()/1000 - d.updated > 45*60;
+  return `<span class="live" style="${stale?'background:var(--orange);box-shadow:0 0 8px var(--orange)':''}"></span><span>Checker last ran ${agoLong(d.updated)}${stale?' (running late)':''}</span>`; };
+
+// Generic iOS segmented controls (data-segbox + data-seg2)
+const segVal = {res:'score', hor:'d1', al:'all'};
+function paintSeg(box){
+  const el = document.querySelector(`[data-segbox="${box}"]`); if (!el) return;
+  const btns = [...el.querySelectorAll('button')], i = Math.max(0, btns.findIndex(b=>b.dataset.seg2===segVal[box]));
+  const th = el.querySelector('.thumb'); th.style.width = `calc(${100/btns.length}% - ${6/btns.length}px)`; th.style.transform = `translateX(${i*100}%)`;
+  btns.forEach((b,j)=>{ b.setAttribute('aria-selected', j===i); b.style.color = j===i ? 'var(--label)' : 'var(--label2)'; });
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-seg2]'); if (!b) return;
+  const box = b.closest('[data-segbox]').dataset.segbox; segVal[box] = b.dataset.seg2; paintSeg(box);
+  if (box==='res'){ $('scorePane').style.display = segVal.res==='score'?'':'none'; $('minePane').style.display = segVal.res==='mine'?'':'none'; }
+  if (box==='hor' || box==='res') renderScore(); if (box==='al') renderAlerts();
+});
+
+// ---------- Scorecard ----------
+const COST = 0.995*0.995; // about 0.5% fee on the buy and on the sell
+const net = (r,k) => (typeof r[k]==='number' && r.p0) ? (r[k]/r.p0)*COST - 1 : null;
+function statsFor(recs, k){
+  const v = recs.map(r=>net(r,k)).filter(x=>x!=null).sort((a,b)=>a-b);
+  const n = v.length; if (!n) return {n:0, pending:recs.filter(r=>r[k]==null).length};
+  return {n, pending:recs.filter(r=>r[k]==null).length, med:v[Math.floor((n-1)/2)]*100, avg:v.reduce((a,b)=>a+b,0)/n*100,
+    win:v.filter(x=>x>0).length/n*100, zero:v.filter(x=>x<=-0.9).length/n*100, best:v[n-1]*100, worst:v[0]*100};
+}
+const pctFmt = x => x==null||!isFinite(x) ? '–' : (x>=0?'+':'')+(Math.abs(x)>=1000?Math.round(x).toLocaleString():x.toFixed(1))+'%';
+const HOR = {h1:'1 hour', d1:'1 day', d7:'7 days'};
+function renderScore(){
+  paintSeg('res'); paintSeg('hor');
+  const d = bg.fwd, k = segVal.hor;
+  const recs = d ? d.records : [];
+  $('scoreHero').innerHTML = `<div style="font-size:20px;font-weight:700">Forward test</div>
+    <div class="meta" style="flex-wrap:wrap">${d?`${recs.length} hits logged since ${esc(new Date(d.since*1000).toLocaleDateString([], {day:'numeric',month:'short'}))}`:''}</div>
+    <div class="meta">${bgStatus(d)}</div>`;
+  if (!d){ $('scoreList').innerHTML = `<div class="empty"><b>No results yet</b>Check back soon.</div>`; return; }
+  const rows = STRATEGIES.filter(s=>recs.some(r=>r.s===s.id) || active(s.r).length).map(s=>{
+    const st = statsFor(recs.filter(r=>r.s===s.id), k);
+    const early = st.n < 30;
+    const right = !st.n ? `<span class="badge b-0" style="min-width:64px">${st.pending?'Waiting':'–'}</span>`
+      : `<span class="badge ${early?'b-0':st.med>0?'b-up':'b-dn'}">${pctFmt(st.med)}</span><div class="sub" style="text-align:right">median</div>`;
+    const sub = st.n ? `${st.n} hit${st.n===1?'':'s'} · ${Math.round(st.win)}% won · ${Math.round(st.zero)}% went to ~0${early?' · too early':''}`
+      : st.pending ? `${st.pending} waiting for the ${HOR[k]} mark` : 'No hits yet';
+    return `<button class="cell" data-act="score" data-id="${s.id}">${tile(s)}<span class="grow"><div class="symrow"><span class="sym" style="font-weight:400">${esc(s.name)}</span>${stag(s)}</div><div class="sub">${sub}</div></span><span class="px">${right}</span>${chev}</button>`;
+  });
+  $('scoreList').innerHTML = rows.join('');
+}
+function scoreSheet(s){
+  const recs = (bg.fwd?.records||[]).filter(r=>r.s===s.id);
+  const all = Object.keys(HOR).map(k=>[k,statsFor(recs,k)]);
+  const row = (label, f) => `<tr><td>${label}</td>${all.map(([k,st])=>`<td>${st.n?f(st):'–'}</td>`).join('')}</tr>`;
+  const col = x => `<span class="${x>0?'up':x<0?'dn':''}">${pctFmt(x)}</span>`;
+  const recent = recs.slice(-20).reverse();
+  openSheet(`<div style="text-align:center;margin-top:16px">${tile(s,true)}<h2 style="margin-top:12px">${esc(s.name)}</h2><p>${recs.length} hits logged by the background checker</p></div>
+    <h3>Results after fees</h3>
+    <div class="list" style="background:rgba(255,255,255,.06);padding:4px 12px"><table class="tbl"><tr><th></th><th>1 hour</th><th>1 day</th><th>7 days</th></tr>
+      ${row('Hits measured', st=>st.n)}${row('Median', st=>col(st.med))}${row('Average', st=>col(st.avg))}${row('Won', st=>Math.round(st.win)+'%')}
+      ${row('Went to ~0', st=>Math.round(st.zero)+'%')}${row('Best', st=>col(st.best))}${row('Worst', st=>col(st.worst))}</table></div>
+    <p style="font-size:14px;margin-top:10px">The median is the middle result, so one lucky 50× can't fake it. The average can be dragged way up by a single outlier. Trust neither until there are at least 30 hits, and weeks of data.</p>
+    <h3>Latest hits</h3>
+    <div class="list" style="background:rgba(255,255,255,.06)">${recent.length ? recent.map(r=>{ const url = pairLink(r);
+      return `<a class="cell tap" ${url?`href="${url}" target="_blank" rel="noopener noreferrer"`:''} style="color:inherit">${avatar({token:r.tok, sym:r.sym})}<span class="grow"><div class="sym">${esc(r.sym)}</div><div class="sub">${esc(new Date(r.at*1000).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))} · ${price(r.p0)}</div></span>
+        <span class="px" style="font-size:13px;line-height:1.5">${Object.keys(HOR).map(k=>`<div>${k.replace('h1','1h').replace('d1','1d').replace('d7','7d')} ${r[k]==='x'?'<span style="color:var(--label3)">missed</span>':r[k]==null?'<span style="color:var(--label3)">…</span>':col(net(r,k)*100)}</div>`).join('')}</span></a>`; }).join('') : '<div class="cell" style="color:var(--label2)">No hits yet.</div>'}</div>`);
+}
+
+// ---------- Alert log ----------
+const ICON_NEW = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4 5 11l1.4 1.4 4.6-4.6V20h2V7.8l4.6 4.6L19 11z"/></svg>';
+const ICON_DROP = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 11h14v2H5z"/></svg>';
+function renderAlerts(){
+  paintSeg('al');
+  const d = bg.alerts, f = segVal.al;
+  const ac = alertCfg;
+  $('alertHero').innerHTML = `<div style="font-size:20px;font-weight:700">Alert log</div><div class="meta">${bgStatus(d)}</div>`;
+  $('pushRules').textContent = ac ? `Pushes are bundled: at most one every ${ac.pushEveryMin||30} minutes, and none between ${((ac.quietHours||[23,7])[0]%12)||12}${(ac.quietHours||[23,7])[0]>=12?'pm':'am'} and ${((ac.quietHours||[23,7])[1]%12)||12}${(ac.quietHours||[23,7])[1]>=12?'pm':'am'} (Melbourne time) so you can sleep. Everything still shows in this log.` : '';
+  if (!d){ $('alertList').innerHTML = `<div class="empty"><b>No alerts yet</b>${esc(bg.err||'Loading…')}</div>`; return; }
+  const list = d.alerts.filter(a=>f==='all' || a.k===f).slice().reverse().slice(0,150);
+  $('alertList').innerHTML = list.length ? list.map(a=>{
+    const url = pairLink(a), isNew = a.k==='new';
+    const tags = (a.s||[]).map(id=>strat(id)).filter(Boolean).map(stag).join('');
+    const sub = isNew ? `Started passing · ${money(a.mc)} mcap · ${pctFmt(a.c1)} 1h` : `Dropped off · ${esc(a.why||'')}`;
+    return `<a class="cell tap" ${url?`href="${url}" target="_blank" rel="noopener noreferrer"`:''} style="color:inherit"><span class="aic" style="background:${isNew?'var(--green)':'var(--red)'}">${isNew?ICON_NEW:ICON_DROP}</span>
+      <span class="grow"><div class="symrow"><span class="sym">${esc(a.sym)}</span>${tags}</div><div class="sub">${sub}</div></span><span class="when">${agoLong(a.t)}</span></a>`;
+  }).join('') : `<div class="empty"><b>Nothing here yet</b>New hits and drop-offs show up after the checker's next runs.</div>`;
+}
+
+// Standard rules come from rules.json (shared with the background checker).
+fetch('rules.json').then(r=>r.ok?r.json():null).then(j=>{
+  if (!j) return;
+  for (const s of STRATEGIES){ const x = j.strategies?.[s.id]; if (x && x.r) s.r = x.r; }
+  alertCfg = j.alerts || null; renderHits(); if (tab==='filters') renderFilters();
+}).catch(()=>{});
+
 // ---------- Events ----------
 document.addEventListener('click', e=>{
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -751,6 +898,7 @@ document.addEventListener('click', e=>{
   else if (a==='tweak'){ presetId = el.dataset.id; store.set('preset',presetId); closeAll(); setTab('filters'); renderHits(); }
   else if (a==='logcoin'){ const p = byPair[el.dataset.pair]; if (p) addToLog(p); }
   else if (a==='close') closeAll();
+  else if (a==='score') scoreSheet(strat(el.dataset.id));
   else if (a==='closeAction'){ $('action').classList.remove('on'); $('dim').classList.remove('on'); }
   else if (a==='int-'||a==='int+'){ every = Math.min(30, Math.max(1, every + (a==='int+'?1:-1))); $('everyLbl').textContent = every; schedule(); }
 });
@@ -787,6 +935,8 @@ $('auto').checked = !!store.get('auto',{on:false}).on;
 $('auto').addEventListener('change', schedule); schedule();
 
 setSeg('pass'); load();
+if (location.hash==='#alerts') setTab('alerts'); else if (location.hash==='#results') setTab('log');
+addEventListener('hashchange', ()=>{ if (location.hash==='#alerts') setTab('alerts'); });
 }
 </script>
 </body>

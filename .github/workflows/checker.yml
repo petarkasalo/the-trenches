@@ -1,0 +1,46 @@
+# Runs the background checker about every 10 minutes (GitHub may run it later than that).
+# Results are saved to the "data" branch as one commit that gets replaced each time,
+# so the repo doesn't grow and the website isn't rebuilt every run.
+name: checker
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # only needed to save the data branch
+
+concurrency:
+  group: checker
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1, pinned to an exact commit
+        with:
+          persist-credentials: true
+
+      - name: Load previous results
+        run: |
+          mkdir -p out
+          if git fetch -q --depth=1 origin data; then git archive FETCH_HEAD | tar -x -C out; fi
+
+      - name: Run checker
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 -I checker/check.py rules.json out
+
+      - name: Save results to the data branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}   # temporary token GitHub makes for this run only; hidden in logs
+        run: |
+          cd out
+          git init -q -b data
+          git add -A
+          git -c user.name="trenches-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "data"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data

@@ -1,0 +1,20 @@
+{
+  "_about": "Standard strategy rules. The page and the background checker both read this file, so the forward test always uses the same fixed rules. Edits made in the app's Filters tab stay on your device and don't change the test.",
+  "strategies": {
+    "fresh":    { "code": "FL", "name": "Fresh Launch Sniper", "r": { "maxAgeH": 6, "minLiq": 10000, "minVol24": 50000 } },
+    "degen":    { "code": "VD", "name": "Very Degen Tier",     "r": { "minLiq": 10000, "minMcap": 100000, "maxAgeH": 48, "minTx1h": 30 } },
+    "healthy":  { "code": "LQ", "name": "10% Liquidity Rule",  "r": { "minLiq": 20000, "minLiqPct": 10, "minVolPct": 30 } },
+    "steady":   { "code": "SM", "name": "Steadier Memes",      "r": { "minAgeH": 24, "minMcap": 1000000, "minLiq": 100000, "minLiqPct": 10 } },
+    "momo":     { "code": "MR", "name": "Momentum Runner",     "r": { "minChg1h": 20, "minBuyPct": 55, "minLiq": 50000, "minVol1h": 20000 } },
+    "spike":    { "code": "VS", "name": "Volume Spike",        "r": { "minVolSpike": 3, "minLiq": 25000, "minAgeH": 2 } },
+    "pressure": { "code": "BP", "name": "Buy Pressure",        "r": { "minBuyPct": 60, "minTx1h": 100, "minLiq": 20000, "minChg1h": 0, "maxChg1h": 30 } },
+    "dip":      { "code": "SD", "name": "Survivor Dip",        "r": { "minAgeH": 72, "minMcap": 500000, "maxChg24": -20, "minLiq": 50000, "minLiqPct": 8 } },
+    "custom":   { "code": "MY", "name": "My Own Rules",        "r": {} }
+  },
+  "alerts": {
+    "notify": ["fresh", "degen", "healthy", "steady", "momo", "spike", "pressure", "dip", "custom"],
+    "pushEveryMin": 30,
+    "quietHours": [23, 7],
+    "timezone": "Australia/Melbourne"
+  }
+}
