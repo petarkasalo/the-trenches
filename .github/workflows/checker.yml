@@ -5,7 +5,7 @@ name: checker
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "7,17,27,37,47,57 * * * *"   # off the top of the hour, when GitHub is least busy
   workflow_dispatch:
 
 permissions:
