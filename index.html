@@ -86,9 +86,10 @@ button.cell:active,.cell.tap:active{background:rgba(255,255,255,.07)}
 .b-up{background:var(--green)}.b-dn{background:var(--red)}.b-0{background:var(--fill)}
 .up{color:var(--green)}.dn{color:var(--red)}
 .warnline{color:var(--orange)}
+.new.late{background:var(--orange)}
 .new{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--blue);padding:2px 6px;border-radius:6px;letter-spacing:.2px;flex:none}
 .symrow{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden}
-.symrow .sym{flex:0 1 auto;min-width:min(44px,max-content)}
+.symrow .sym{flex:0 0 auto;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* name keeps its room; extra tags get clipped instead */
 .stag{display:inline-grid;place-items:center;min-width:22px;height:17px;padding:0 4px;border-radius:5px;font-size:10px;font-weight:700;letter-spacing:.3px;flex:none;font-variant-numeric:tabular-nums}
 .stag.more{background:var(--fill);color:var(--label2)}
 .dropped .av{filter:grayscale(1);opacity:.55}.dropped .sym{color:var(--label2);text-decoration:line-through;text-decoration-color:rgba(255,69,58,.7)}
@@ -473,6 +474,14 @@ const STRATEGIES = [
    catch:['Falling knife: a 20% drop is often the start of a 90% drop, especially when the dev or a whale is exiting.','Nothing guarantees a bounce.'],
    checks:['Why is it down? Dev selling, a hack or a dead community mean stay away.','Big wallets leaving (holder list).'],
    src:'A common trader rule of thumb. No single guide and no tested track record.'},
+  {id:'volmc', code:'VM', group:'B', name:'Volume > Mcap', icon:'wave', color:'#ffd60a', risk:4,
+   tag:'24h volume at least 3× the market cap',
+   r:{minVolPct:300, minMcap:100000, minLiq:20000},
+   idea:'Coins trading far more than their size: over the last day, at least three times the market cap changed hands. The idea is that heavy trading on a small coin means attention it hasn\'t priced in yet.',
+   why:['One of the few concrete numbers in a popular "tested strategies" video ($400K cap with $1.2M volume was called a buy).','Easy to measure, so the forward test can check it.'],
+   catch:['Volume counts sells too. Heavy volume can be everyone dumping.','Wash trading inflates volume cheaply, and small coins are where it\'s most common.','The video shows no track record for it, just screenshots. It sells a paid group.'],
+   checks:['Which way is the price going with that volume?','Everything on the Sniper checklist.'],
+   src:'"The Best Meme Coin Trading Strategies (Tested)", The Reallist on YouTube (migrated-coin example). No tested track record.'},
   {id:'custom', code:'MY', group:'C', name:'My Own Rules', icon:'pencil', color:'#8e8e93', risk:0,
    tag:'Start blank and set every number yourself', r:{},
    idea:'A blank strategy. Go to Filters and type your own numbers.',
@@ -496,6 +505,9 @@ const stag = s => `<span class="stag" title="${esc(s.name)}" style="color:${s.co
 const passedBy = p => STRATEGIES.filter(s=>{ const t = thresholds(s.id); return active(t).length && !fails(p,t).length; })
   .sort((a,b)=>(b.id===presetId)-(a.id===presetId));
 const tagRow = (p, max=3) => { const l = passedBy(p); return l.slice(0,max).map(stag).join('') + (l.length>max ? `<span class="stag more">+${l.length-max}</span>` : ''); };
+// "Already pumped" flag: common signs you're arriving late. Not a rule, just a warning. Same numbers as the checker.
+const lateWhy = p => p.chg1h>=100 ? `Up ${Math.round(p.chg1h)}% in the last hour`
+  : (p.chg1h>=30 && p.chg5m<=-5) ? `Down ${Math.round(Math.abs(p.chg5m))}% in the last 5 minutes after a ${Math.round(p.chg1h)}% run` : '';
 const riskDots = n => `<span class="risk" aria-label="Risk ${n} of 5">${[1,2,3,4,5].map(i=>`<i style="${i<=n?`background:${n>=5?'var(--red)':n>=4?'var(--orange)':n>=3?'var(--yellow)':'var(--green)'}`:''}"></i>`).join('')}</span>`;
 const tile = (s,xl) => `<span class="tile${xl?' xl':''}" style="background:linear-gradient(160deg,${s.color},color-mix(in srgb,${s.color} 70%,#000))"><svg viewBox="0 0 24 24" fill="currentColor">${I[s.icon]}</svg></span>`;
 const chev = `<svg class="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5 7.5 7.5l-6 6"/></svg>`;
@@ -524,7 +536,7 @@ function coinRow(p, fail, drop){
     : fail ? `<span class="warnline">Missed: ${esc(fail)}</span>`
     : `${money(p.mcap)} mcap · ${money(p.liq)} liq · ${age(p.ageH)}`;
   return `<button class="cell${drop?' dropped':''}" data-act="coin" data-pair="${esc(p.pair)}">${avatar(p)}
-    <span class="grow"><div class="symrow"><span class="sym">${esc(p.sym)}</span>${isNew?'<span class="new">NEW</span>':''}${drop?'':tagRow(p)}</div><div class="sub">${sub}</div></span>
+    <span class="grow"><div class="symrow"><span class="sym">${esc(p.sym)}</span>${isNew?'<span class="new">NEW</span>':''}${!drop&&lateWhy(p)?'<span class="new late" title="Probably late: '+esc(lateWhy(p))+'">LATE</span>':''}${drop?'':tagRow(p, lateWhy(p)?2:3)}</div><div class="sub">${sub}</div></span>
     <span class="px"><div class="p">${price(p.price)}</div>${badge(p.chg1h)}</span></button>`;
 }
 const sorters = {vol24:(a,b)=>b.vol24-a.vol24, chg1h:(a,b)=>b.chg1h-a.chg1h, liq:(a,b)=>b.liq-a.liq, new:(a,b)=>(a.ageH??1e9)-(b.ageH??1e9)};
@@ -541,7 +553,7 @@ const viewId = () => allMode ? (viewStrat==='all' || liveStrats().some(s=>s.id==
 const viewStrats = () => viewId()==='all' ? liveStrats() : [strat(viewId())];
 const passesView = p => viewStrats().some(s=>!fails(p, thresholds(s.id)).length);
 const ruleKey = () => viewId() + JSON.stringify(viewStrats().map(s=>thresholds(s.id)));
-const SHORT = {fresh:'Fresh', degen:'Degen', healthy:'10% Liq', steady:'Steady', momo:'Momentum', spike:'Vol Spike', pressure:'Buy Pressure', dip:'Dip', custom:'Mine'};
+const SHORT = {fresh:'Fresh', degen:'Degen', healthy:'10% Liq', steady:'Steady', momo:'Momentum', spike:'Vol Spike', pressure:'Buy Pressure', dip:'Dip', volmc:'Vol>Mcap', custom:'Mine'};
 function renderTabs(){
   const box = $('stratTabs'); box.style.display = allMode ? '' : 'none'; if (!allMode) return;
   const v = viewId(), n = list => pairs.length ? pairs.filter(p=>list.some(s=>!fails(p,thresholds(s.id)).length)).length : '–';
@@ -662,6 +674,7 @@ function coinSheet(p){
       <div><h2 style="margin:0">${esc(p.sym)}</h2><p>${esc(p.name)} · ${esc(p.dex)}</p></div></div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">${passedBy(p).length ? passedBy(p).map(s=>`<span class="chip" style="font-size:13px;padding:5px 10px;max-width:none">${stag(s)} ${esc(s.name)}</span>`).join('') : '<span class="sub">Passes none of your strategies right now.</span>'}</div>
     <div style="margin:18px 0 4px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:38px;font-weight:700;letter-spacing:-.5px">${price(p.price)}</span><span style="font-size:17px">${pctTxt(p.chg1h)} <span style="color:var(--label2)">1h</span></span></div>
+    ${lateWhy(p)?`<div style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--orange) 18%,transparent)"><svg viewBox="0 0 24 24" fill="var(--orange)" style="width:22px;height:22px;flex:none"><path d="M12 2 1 21h22L12 2zm1 15h-2v2h2v-2zm0-7h-2v5h2v-5z"/></svg><div><div style="font-weight:600;color:var(--orange)">Probably late</div><div class="sub" style="color:var(--label);white-space:normal">${esc(lateWhy(p))}. Early buyers are often selling into moves like this.</div></div></div>`:''}
     <div class="stats" style="margin-top:14px">
       ${stat('Market cap',money(p.mcap))}${stat('Liquidity',money(p.liq))}
       ${stat('24h volume',money(p.vol24))}${stat('1h volume',money(p.vol1h))}
@@ -872,6 +885,14 @@ function renderScore(){
   });
   $('scoreList').innerHTML = rows.join('');
 }
+// Did the "Probably late" flag matter? Compares hits flagged at the time with the rest (median after fees).
+function lateTable(recs, col){
+  const tagged = recs.filter(r=>r.late===0 || r.late===1); if (!tagged.length) return '';
+  const grp = [['Flagged late', tagged.filter(r=>r.late===1)], ['Not flagged', tagged.filter(r=>r.late===0)]];
+  return `<h3>"Probably late" flag</h3><div class="list" style="background:rgba(255,255,255,.06);padding:4px 12px"><table class="tbl"><tr><th></th><th>1 hour</th><th>1 day</th><th>7 days</th></tr>
+    ${grp.map(([label,g])=>`<tr><td>${label} <span style="color:var(--label3)">(${g.length})</span></td>${Object.keys(HOR).map(k=>{ const st = statsFor(g,k); return `<td>${st.n?col(st.med):'–'}</td>`; }).join('')}</tr>`).join('')}</table></div>
+    <p style="font-size:13px;margin-top:8px">If flagged hits keep doing clearly worse than the rest, the warning is worth listening to. Needs 30+ in each row before it means anything.</p>`;
+}
 function scoreSheet(s){
   const recs = (bg.fwd?.records||[]).filter(r=>r.s===s.id);
   const all = Object.keys(HOR).map(k=>[k,statsFor(recs,k)]);
@@ -883,6 +904,7 @@ function scoreSheet(s){
     <div class="list" style="background:rgba(255,255,255,.06);padding:4px 12px"><table class="tbl"><tr><th></th><th>1 hour</th><th>1 day</th><th>7 days</th></tr>
       ${row('Hits measured', st=>st.n)}${row('Median', st=>col(st.med))}${row('Average', st=>col(st.avg))}${row('Won', st=>Math.round(st.win)+'%')}
       ${row('Went to ~0', st=>Math.round(st.zero)+'%')}${row('Best', st=>col(st.best))}${row('Worst', st=>col(st.worst))}</table></div>
+    ${lateTable(recs, col)}
     <p style="font-size:14px;margin-top:10px">The median is the middle result, so one lucky 50× can't fake it. The average can be dragged way up by a single outlier. Trust neither until there are at least 30 hits, and weeks of data.</p>
     <h3>Latest hits</h3>
     <div class="list" style="background:rgba(255,255,255,.06)">${recent.length ? recent.map(r=>{ const url = pairLink(r);

@@ -9,10 +9,11 @@
     "spike":    { "code": "VS", "name": "Volume Spike",        "r": { "minVolSpike": 3, "minLiq": 25000, "minAgeH": 2 } },
     "pressure": { "code": "BP", "name": "Buy Pressure",        "r": { "minBuyPct": 60, "minTx1h": 100, "minLiq": 20000, "minChg1h": 0, "maxChg1h": 30 } },
     "dip":      { "code": "SD", "name": "Survivor Dip",        "r": { "minAgeH": 72, "minMcap": 500000, "maxChg24": -20, "minLiq": 50000, "minLiqPct": 8 } },
+    "volmc":    { "code": "VM", "name": "Volume > Mcap",       "r": { "minVolPct": 300, "minMcap": 100000, "minLiq": 20000 } },
     "custom":   { "code": "MY", "name": "My Own Rules",        "r": {} }
   },
   "alerts": {
-    "notify": ["fresh", "degen", "healthy", "steady", "momo", "spike", "pressure", "dip", "custom"],
+    "notify": ["fresh", "degen", "healthy", "steady", "momo", "spike", "pressure", "dip", "volmc", "custom"],
     "pushEveryMin": 30,
     "quietHours": [23, 7],
     "timezone": "Australia/Melbourne"

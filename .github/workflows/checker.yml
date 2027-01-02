@@ -1,4 +1,5 @@
-# Runs the background checker about every 10 minutes (GitHub may run it later than that).
+# Backup for the Mac checker (checker/run_local.sh). GitHub runs this far less often than
+# scheduled, so it only does anything when the Mac hasn't saved results in the last 25 minutes.
 # Results are saved to the "data" branch as one commit that gets replaced each time,
 # so the repo doesn't grow and the website isn't rebuilt every run.
 name: checker
@@ -31,11 +32,17 @@ jobs:
           if git fetch -q --depth=1 origin data; then git archive FETCH_HEAD | tar -x -C out; fi
 
       - name: Run checker
+        id: run
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: python3 -I checker/check.py rules.json out
+          SKIP_IF_FRESH_S: "1500"
+        run: |
+          set -o pipefail
+          python3 -I checker/check.py rules.json out | tee run.log
+          if grep -q '^skip' run.log; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
 
       - name: Save results to the data branch
+        if: steps.run.outputs.skip != '1'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}   # temporary token GitHub makes for this run only; hidden in logs
         run: |

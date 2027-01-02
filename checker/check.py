@@ -1,6 +1,7 @@
 """The Trenches background checker.
 
-Runs on GitHub Actions about every 10 minutes (see .github/workflows/checker.yml).
+Runs every 10 minutes on the Mac (checker/run_local.sh, started by launchd), with
+GitHub Actions as a backup when the Mac is asleep (.github/workflows/checker.yml).
 1. Pulls the same Solana coins the app shows (DEX Screener, free, no key).
 2. Runs every strategy in rules.json against them.
 3. Forward test: logs the first time each coin passes each strategy, then records
@@ -84,10 +85,15 @@ def shape(x, now):
         "pair": str(x.get("pairAddress") or ""), "token": str((x.get("baseToken") or {}).get("address") or ""),
         "sym": clean((x.get("baseToken") or {}).get("symbol")) or "?",
         "price": num(x.get("priceUsd")) or None, "liq": liq, "mcap": mcap, "vol24": v24, "vol1h": v1,
-        "chg1h": num(chg.get("h1")), "chg24": num(chg.get("h24")), "tx1h": b + s,
+        "chg1h": num(chg.get("h1")), "chg5m": num(chg.get("m5")), "chg24": num(chg.get("h24")), "tx1h": b + s,
         "buyPct": b / (b + s) * 100 if b + s else 0, "ageH": age_h,
         "liqPct": liq / mcap * 100 if mcap else 0, "volPct": v24 / mcap * 100 if mcap else 0, "spike": spike,
     }
+
+
+def is_late(p):
+    """The app's "Probably late" flag (same numbers as lateWhy in index.html): 1 = flagged when it passed."""
+    return int(p["chg1h"] >= 100 or (p["chg1h"] >= 30 and p["chg5m"] <= -5))
 
 
 def fails(p, r):
@@ -170,6 +176,10 @@ def main(rules_path, data_dir):
     fwd = load(os.path.join(data_dir, "forward.json"), {"records": []})
     alog = load(os.path.join(data_dir, "alerts.json"), {"alerts": []})
     records, alerts = fwd.get("records", []), alog.get("alerts", [])
+    gap = int(os.environ.get("SKIP_IF_FRESH_S") or 0)
+    if gap and now - int(fwd.get("updated") or 0) < gap:
+        print("skip: the Mac checker ran recently")
+        return
 
     # 1. Coins to look at: the app's feeds + anything still being tracked.
     addrs = []
@@ -206,7 +216,7 @@ def main(rules_path, data_dir):
         for pair, p in d.items():
             if (sid, pair) not in recent and p["price"]:
                 records.append({"s": sid, "pair": pair, "tok": p["token"], "sym": p["sym"], "at": now,
-                                "p0": p["price"], "mc": round(p["mcap"] or 0), "h1": None, "d1": None, "d7": None})
+                                "p0": p["price"], "mc": round(p["mcap"] or 0), "late": is_late(p), "h1": None, "d1": None, "d7": None})
     # Fill checkpoints that are due right now; mark missed ones.
     for r in records:
         for k, (after, span) in CHECKPOINTS.items():
